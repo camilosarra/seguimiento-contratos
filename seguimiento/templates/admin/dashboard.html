@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% from "macros.html" import barra, estado %}
+{% block titulo %}Dashboard{% endblock %}
+{% block contenido %}
+<div class="cab">
+  <div>
+    <h1>Dashboard de seguimiento</h1>
+    <p class="sub mt0">Periodo {{ res.periodo.etiqueta }}{% if res.periodo.clave == periodo_activo.clave %} · Recepción {{ "abierta" if abierta else "cerrada" }}{% if fecha_limite %} hasta el {{ fecha_limite.strftime('%d/%m/%Y') }}{% endif %}{% else %} · consulta histórica{% endif %}</p>
+  </div>
+  <div class="acciones">
+    <form method="get" action="/admin"><input type="month" name="periodo" value="{{ res.periodo.clave }}" data-autoenvio aria-label="Periodo"></form>
+    <a class="btn" href="/admin/exportar/periodo?periodo={{ res.periodo.clave }}">Descargar Excel</a>
+  </div>
+</div>
+
+<div class="grid g6">
+  <div class="kpi"><div class="v">{{ res.total }}</div><div class="l">Contratos activos</div></div>
+  <div class="kpi ok"><div class="v">{{ res.reportados }}</div><div class="l">Reportados</div></div>
+  <div class="kpi warn"><div class="v">{{ res.pendientes }}</div><div class="l">Pendientes</div></div>
+  <div class="kpi bad"><div class="v">{{ res.sin_supervisor }}</div><div class="l">Sin supervisor asignado</div></div>
+  <div class="kpi"><div class="v">{{ res.cumplimiento|pct }}</div><div class="l">Cumplimiento de reporte</div></div>
+  <div class="kpi"><div class="v">{{ res.ejecucion_promedio|pct }}</div><div class="l">Ejecución promedio</div></div>
+</div>
+<div class="card" style="margin-top:16px">{{ barra(res.cumplimiento, "verde") }}<p class="muted peq" style="margin:6px 0 0">{{ res.reportados }} de {{ res.total }} contratos reportados</p></div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Cumplimiento por línea de acción</h2>
+    {% for d in res.por_linea %}
+    <div class="fila-barra"><div class="peq">{{ d.linea }}<br><span class="muted">{{ d.reportados }}/{{ d.total }} · ejec. prom. {{ d.promedio|pct }}</span></div>{{ barra(d.cumplimiento) }}<div class="num">{{ d.cumplimiento|pct }}</div></div>
+    {% else %}<p class="muted">Sin contratos.</p>{% endfor %}
+  </div>
+  <div class="card">
+    <h2>Distribución de la ejecución reportada</h2>
+    {% set maximo = (res.distribucion|map(attribute='cantidad')|max) or 1 %}
+    <div class="cols">
+      {% for d in res.distribucion %}<div class="col"><div class="n">{{ d.cantidad }}</div><div class="b" style="height:{{ (d.cantidad / maximo * 100)|round }}%"></div><div>{{ d.rango }}</div></div>{% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Tendencia de cumplimiento (6 meses)</h2>
+    <div class="cols">
+      {% for t in tendencia %}<div class="col"><div class="n">{{ t.cumplimiento|pct }}</div><div class="b" style="height:{{ (t.cumplimiento * 100)|round }}%"></div><div>{{ t.periodo.clave }}</div></div>{% endfor %}
+    </div>
+  </div>
+  <div class="card">
+    <div class="cab" style="margin-bottom:8px"><h2 class="mt0">Supervisores con pendientes</h2>
+    {% if res.supervisores_pendientes and res.periodo.clave == periodo_activo.clave %}
+    <form method="post" action="/admin/recordatorios" data-confirmar="¿Enviar recordatorio por correo a {{ res.supervisores_pendientes|length }} supervisores con reportes pendientes?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn chico" type="submit">Enviar recordatorios</button></form>
+    {% endif %}</div>
+    <div class="tabla"><table><thead><tr><th>Supervisor</th><th class="num">Pendientes</th></tr></thead><tbody>
+    {% for s in res.supervisores_pendientes[:10] %}<tr><td>{{ s.nombre|vacio }}<br><span class="muted peq">{{ s.correo }}</span></td><td class="num">{{ s.contratos|length }}</td></tr>
+    {% else %}<tr><td colspan="2" class="muted">No hay supervisores con reportes pendientes.</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if res.supervisores_pendientes|length > 10 %}<p class="peq"><a href="/admin/contratos?estado=pendiente">Ver todos los pendientes →</a></p>{% endif %}
+  </div>
+</div>
+
+<div class="card tabla">
+  <h2>Alertas: contratos con retroceso en la ejecución</h2>
+  {% if res.alertas %}
+  <table><thead><tr><th>Contrato</th><th>Contratista</th><th>Supervisor</th><th class="num">Anterior</th><th class="num">Actual</th><th>Observaciones</th></tr></thead><tbody>
+  {% for f in res.alertas %}<tr><td><a href="/admin/contratos/{{ f.contrato.id }}">{{ f.contrato.numero_contrato }}</a></td><td class="peq">{{ f.contrato.contratista|vacio }}</td><td class="peq">{{ f.contrato.supervisor|vacio }}</td><td class="num">{{ f.previo|pct }}</td><td class="num"><b>{{ f.reporte.porcentaje_ejecucion|pct }}</b></td><td class="peq">{{ f.reporte.observaciones|vacio }}</td></tr>{% endfor %}
+  </tbody></table>
+  {% else %}<p class="muted">Sin alertas en este periodo.</p>{% endif %}
+</div>
+{% if res.sin_supervisor %}<div class="alerta warn">Hay {{ res.sin_supervisor }} contratos sin correo de supervisor: nadie puede reportarlos. <a href="/admin/contratos?estado=sin_supervisor">Asignar supervisores →</a></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,19 @@
+{% from "macros.html" import campo %}
+<div class="grid g2">
+  {{ campo("numero_contrato", "Número de contrato", valores, errores, c.numero_contrato if c else "", "text", "Formato número-año, por ejemplo 408-2018", 'required') }}
+  <div class="campo"><label for="linea">Línea de acción</label><input id="linea" name="linea" list="lineas" value="{{ valores.get('linea', c.linea if c and c.linea else '') }}"><datalist id="lineas">{% for l in lineas %}<option value="{{ l }}">{% endfor %}</datalist></div>
+  {{ campo("contratista", "Contratista", valores, errores, c.contratista if c else "") }}
+  {{ campo("identificacion_contratista", "Identificación contratista", valores, errores, c.identificacion_contratista if c else "") }}
+  {{ campo("subcuenta", "Subcuenta", valores, errores, c.subcuenta if c else "") }}
+  {{ campo("ejecucion_mes_anterior", "Ejecución de línea base (%)", valores, errores, ((c.ejecucion_mes_anterior * 100)|round(2)) if c and c.ejecucion_mes_anterior is not none else "", "text", "Se usa como referencia hasta el primer reporte") }}
+</div>
+<h2>Supervisor</h2>
+<div class="grid g2">
+  {{ campo("correo", "Correo del supervisor (usuario de ingreso)", valores, errores, c.correo if c else "", "email", "Con este correo el supervisor recibe el código de acceso") }}
+  {{ campo("supervisor", "Nombre", valores, errores, c.supervisor if c else "") }}
+  {{ campo("cedula", "Identificación", valores, errores, c.cedula if c else "") }}
+  {{ campo("telefono", "Teléfono", valores, errores, c.telefono if c else "") }}
+  {{ campo("direccion", "Dirección", valores, errores, c.direccion if c else "") }}
+  {{ campo("departamento", "Departamento", valores, errores, c.departamento if c else "") }}
+  {{ campo("ciudad", "Ciudad", valores, errores, c.ciudad if c else "") }}
+</div>

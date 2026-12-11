@@ -1,0 +1,39 @@
+{% extends "base.html" %}{% from "macros.html" import estado %}
+{% block titulo %}Contrato {{ c.numero_contrato }}{% endblock %}
+{% block contenido %}
+<p class="peq"><a href="/admin/contratos">← Contratos</a></p>
+<div class="cab">
+  <div><h1>Contrato {{ c.numero_contrato }}</h1><p class="sub mt0">{{ c.contratista|vacio }}</p></div>
+  <div class="acciones">
+    {% if c.activo is false %}<span class="badge b-gris">Inactivo</span>{% endif %}
+    <form method="post" action="/admin/contratos/{{ c.id }}/estado" data-confirmar="{{ '¿Activar' if c.activo is false else '¿Desactivar' }} este contrato?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn {{ 'sec' if c.activo is false else 'peligro' }} chico" type="submit">{{ "Activar" if c.activo is false else "Desactivar" }}</button></form>
+  </div>
+</div>
+{% if errores %}<div class="alerta error">Revise los campos marcados.</div>{% endif %}
+<div class="grid g2">
+  <form class="card" method="post" action="/admin/contratos/{{ c.id }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h2>Datos del contrato</h2>
+    {% include "admin/_campos_contrato.html" %}
+    <button class="btn" type="submit">Guardar cambios</button>
+  </form>
+  <div>
+    <form class="card" method="post" action="/admin/contratos/{{ c.id }}/reporte" data-confirmar="¿Registrar este reporte en nombre del supervisor?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <h2>Reporte de {{ periodo.etiqueta }}</h2>
+      {% if reporte %}<p class="peq">Reportado por {{ reporte.reportado_por|vacio }} el {{ (reporte.actualizado_en or reporte.creado_en)|fecha }}.</p>{% else %}<p class="peq muted">Aún no hay reporte para este periodo.</p>{% endif %}
+      <div class="campo"><label for="porcentaje">Ejecución (%)</label><input id="porcentaje" type="number" name="porcentaje" min="0" max="100" step="0.01" required value="{{ (reporte.porcentaje_ejecucion * 100)|round(2) if reporte else '' }}"></div>
+      <div class="campo"><label for="obs">Observaciones</label><textarea id="obs" name="observaciones" maxlength="2000">{{ reporte.observaciones if reporte and reporte.observaciones else '' }}</textarea></div>
+      <button class="btn sec" type="submit">{{ "Corregir reporte" if reporte else "Registrar reporte" }}</button>
+      <p class="muted peq">Queda registrado en la auditoría como corrección del administrador.</p>
+    </form>
+    <div class="card tabla">
+      <h2>Historial</h2>
+      <table><thead><tr><th>Periodo</th><th class="num">Ejecución</th><th>Observaciones</th><th>Reportado por</th></tr></thead><tbody>
+      {% for r in historial %}<tr><td>{{ r.anio }}-{{ '%02d'|format(r.mes) }}</td><td class="num">{{ r.porcentaje_ejecucion|pct }}</td><td class="peq">{{ r.observaciones|vacio }}</td><td class="peq">{{ r.reportado_por|vacio }}<br><span class="muted">{{ (r.actualizado_en or r.creado_en)|fecha }}</span></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">Sin reportes. Línea base: {{ c.ejecucion_mes_anterior|pct }}</td></tr>{% endfor %}
+      </tbody></table>
+    </div>
+  </div>
+</div>
+{% endblock %}

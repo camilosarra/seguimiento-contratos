@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% from "macros.html" import estado, barra %}
+{% block titulo %}Mis contratos{% endblock %}
+{% block contenido %}
+<div class="cab">
+  <div>
+    <h1>Mis contratos</h1>
+    <p class="sub mt0">Periodo de reporte: <b>{{ periodo.etiqueta }}</b>{% if fecha_limite %} · Fecha límite: <b>{{ fecha_limite.strftime('%d/%m/%Y') }}</b>{% endif %}</p>
+  </div>
+</div>
+{% if not abierto %}<div class="alerta warn">{{ motivo }}</div>
+{% elif pendientes %}<div class="alerta info">Tiene <b>{{ pendientes }}</b> contrato{{ 's' if pendientes != 1 }} pendiente{{ 's' if pendientes != 1 }} por reportar este periodo.</div>
+{% elif filas %}<div class="alerta ok">Todos sus contratos están reportados para {{ periodo.etiqueta }}. Puede corregir un reporte mientras el periodo esté abierto.</div>{% endif %}
+
+<div class="card tabla">
+{% if filas %}
+<table>
+  <thead><tr><th>Contrato</th><th>Contratista</th><th>Línea de acción</th><th class="num">Ejecución anterior</th><th class="num">Ejecución {{ periodo.etiqueta }}</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+  <tr>
+    <td><b>{{ f.contrato.numero_contrato }}</b></td>
+    <td>{{ f.contrato.contratista|vacio }}</td>
+    <td class="peq">{{ f.contrato.linea|vacio }}</td>
+    <td class="num">{{ f.previo|pct }}</td>
+    <td class="num">{{ f.reporte.porcentaje_ejecucion|pct if f.reporte else "—" }}</td>
+    <td>{{ estado("reportado" if f.reporte else "pendiente") }}</td>
+    <td class="derecha"><a class="btn chico {{ 'sec' if f.reporte }}" href="/supervisor/contrato/{{ f.contrato.id }}">{{ "Ver / corregir" if f.reporte else "Reportar" }}</a></td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No tiene contratos activos asignados a este correo. Si cree que es un error, comuníquese con el administrador.</p>
+{% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,94 @@
+import io
+
+from openpyxl import Workbook, load_workbook
+
+from seguimiento import database, emailer
+from seguimiento.models import Auditoria, Contrato
+from tests.conftest import ADMIN, SUPERVISOR, contrato_id, csrf, ingresar
+from tests.test_supervisor import _enviar
+
+
+def test_dashboard_indicadores(client):
+    ingresar(client, SUPERVISOR)
+    _enviar(client, contrato_id("408-2018"))
+    client.cookies.clear()
+    r = ingresar(client, ADMIN)
+    assert r.status_code == 200
+    # 3 activos, 1 reportado, 1 pendiente, 1 sin supervisor
+    for texto in (">3<", ">1<", "Sin supervisor asignado"):
+        assert texto in r.text
+
+
+def test_exportar_excel_periodo(client):
+    ingresar(client, SUPERVISOR)
+    _enviar(client, contrato_id("408-2018"))
+    client.cookies.clear()
+    ingresar(client, ADMIN)
+    r = client.get("/admin/exportar/periodo")
+    assert r.status_code == 200
+    assert r.headers["content-type"].startswith("application/vnd.openxmlformats")
+    wb = load_workbook(io.BytesIO(r.content))
+    ws = wb.worksheets[0]
+    filas = list(ws.iter_rows(values_only=True))
+    assert len(filas) == 4  # encabezado + 3 contratos
+    reportado = next(f for f in filas if f[1] == "408-2018")
+    assert reportado[12] == "Reportado" and abs(reportado[14] - 0.655) < 1e-9
+    assert {"Resumen", "Por línea"} <= set(wb.sheetnames)
+    for ruta in ("/admin/exportar/historial", "/admin/exportar/pendientes"):
+        assert client.get(ruta).status_code == 200
+
+
+def test_importar_excel(client):
+    ingresar(client, ADMIN)
+    wb = Workbook()
+    ws = wb.active
+    ws.append(["LINEA DE ACCIÓN", "ID", "CONTRATISTA", "IDENTIFICACIÓN CONTRATISTA", "CONTRATO Y AÑO", "SUBCUENTA",
+               "EJECUCIÓN TÉCNICA MES ANTERIOR", "NOMBRE SUPERVISOR", "IDENTIFICACIÓN SUPERVISOR",
+               "CORREO ELECTRÓNICO SUPERVISOR", "TELÉFONO SUPERVISOR", "DIRECCIÓN RESIDENCIA SUPERVISOR",
+               "DEPARTAMENTO SUPERVISOR", "CIUDAD SUPERVISOR"])
+    ws.append(["APOYO", None, "Nuevo SAS", "900", "0777-2025", "PDET", 0.42, "Eva", "222", "EVA@X.GOV.CO",
+               "3000000000", "Cra 1", "Antioquia", "Medellín"])
+    ws.append(["APOYO", None, "Sin supervisor", None, "500-2024", "PDET", 0.1, "Pedro", "333", "pedro@x.gov.co",
+               None, None, None, None])
+    buf = io.BytesIO()
+    wb.save(buf)
+    h = client.get("/admin/importar").text
+    r = client.post("/admin/importar", data={"csrf_token": csrf(h)},
+                    files={"archivo": ("base.xlsx", buf.getvalue(), "application/octet-stream")})
+    assert r.status_code == 200 and "Creados" in r.text
+    db = database.SessionLocal()
+    nuevo = db.query(Contrato).filter_by(numero_contrato="777-2025").one()
+    assert nuevo.correo == "eva@x.gov.co" and abs(nuevo.ejecucion_mes_anterior - 0.42) < 1e-9
+    asignado = db.query(Contrato).filter_by(numero_contrato="500-2024").one()
+    assert asignado.correo == "pedro@x.gov.co"
+    db.close()
+
+
+def test_editar_contrato_y_auditoria(client):
+    ingresar(client, ADMIN)
+    cid = contrato_id("500-2024")
+    h = client.get(f"/admin/contratos/{cid}").text
+    r = client.post(f"/admin/contratos/{cid}", data={"csrf_token": csrf(h), "numero_contrato": "500-2024",
+                                                     "contratista": "Sin supervisor", "correo": "Nuevo@Entidad.gov.co"})
+    assert r.status_code == 200
+    db = database.SessionLocal()
+    assert db.get(Contrato, cid).correo == "nuevo@entidad.gov.co"
+    assert db.query(Auditoria).filter_by(accion="contrato_editado").count() == 1
+    db.close()
+
+
+def test_recordatorios(client):
+    ingresar(client, ADMIN)
+    antes = len(emailer.BANDEJA)
+    h = client.get("/admin").text
+    r = client.post("/admin/recordatorios", data={"csrf_token": csrf(h)})
+    assert r.status_code == 200
+    nuevos = emailer.BANDEJA[antes:]
+    assert {c.para for c in nuevos} == {SUPERVISOR, "luis.gomez@entidad.gov.co"}
+
+
+def test_periodo_configurable(client):
+    ingresar(client, ADMIN)
+    h = client.get("/admin/periodo").text
+    r = client.post("/admin/periodo", data={"csrf_token": csrf(h), "periodo": "2027-01", "abierta": "1", "limite": "2027-01-10"})
+    assert "Enero 2027" in r.text

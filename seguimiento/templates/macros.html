@@ -1,0 +1,18 @@
+{% macro estado(e) -%}
+{%- if e == "reportado" %}<span class="badge b-ok">Reportado</span>
+{%- elif e == "pendiente" %}<span class="badge b-pend">Pendiente</span>
+{%- elif e == "sin_supervisor" %}<span class="badge b-sin">Sin supervisor</span>
+{%- else %}<span class="badge b-gris">{{ e }}</span>{% endif -%}
+{%- endmacro %}
+
+{% macro campo(nombre, etiqueta, valores, errores, defecto="", tipo="text", ayuda="", attrs="") -%}
+<div class="campo {{ 'error' if errores.get(nombre) }}">
+  <label for="{{ nombre }}">{{ etiqueta }}</label>
+  <input id="{{ nombre }}" type="{{ tipo }}" name="{{ nombre }}" value="{{ valores.get(nombre, defecto if defecto is not none else '') }}" {{ attrs|safe }}>
+  {% if errores.get(nombre) %}<div class="msg">{{ errores[nombre] }}</div>{% elif ayuda %}<div class="ayuda">{{ ayuda }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro barra(fraccion, clase="") -%}
+<div class="barra {{ clase }}"><span style="width:{{ ((fraccion or 0) * 100)|round(1) }}%"></span></div>
+{%- endmacro %}

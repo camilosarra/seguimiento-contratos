@@ -1,0 +1,41 @@
+{% extends "base.html" %}{% from "macros.html" import estado %}
+{% block titulo %}Contratos{% endblock %}
+{% block contenido %}
+<div class="cab">
+  <div><h1>Contratos</h1><p class="sub mt0">{{ total }} resultado{{ 's' if total != 1 }} · estado del periodo {{ periodo.etiqueta }}</p></div>
+  <div class="acciones"><a class="btn sec" href="/admin/importar">Importar Excel</a><a class="btn" href="/admin/contratos/nuevo">Nuevo contrato</a></div>
+</div>
+<form class="card filtros" method="get">
+  <div><label for="q">Buscar</label><input id="q" type="search" name="q" value="{{ q }}" placeholder="Número, contratista, supervisor o correo"></div>
+  <div><label for="linea">Línea de acción</label><select id="linea" name="linea"><option value="">Todas</option>{% for l in lineas %}<option {{ 'selected' if l == linea }}>{{ l }}</option>{% endfor %}</select></div>
+  <div><label for="estado">Estado</label><select id="estado" name="estado">
+    {% for v, t in [("", "Todos los activos"), ("reportado", "Reportado"), ("pendiente", "Pendiente"), ("sin_supervisor", "Sin supervisor"), ("inactivo", "Inactivos")] %}<option value="{{ v }}" {{ 'selected' if v == estado }}>{{ t }}</option>{% endfor %}
+  </select></div>
+  <div><button class="btn" type="submit">Filtrar</button></div>
+</form>
+<div class="card tabla">
+<table>
+  <thead><tr><th>Contrato</th><th>Contratista</th><th>Línea</th><th>Supervisor</th><th class="num">Anterior</th><th class="num">Actual</th><th>Estado</th></tr></thead>
+  <tbody>
+  {% for f in filas %}
+  <tr>
+    <td><a href="/admin/contratos/{{ f.contrato.id }}"><b>{{ f.contrato.numero_contrato }}</b></a></td>
+    <td class="peq">{{ f.contrato.contratista|vacio }}</td>
+    <td class="peq">{{ f.contrato.linea|vacio }}</td>
+    <td class="peq">{{ f.contrato.supervisor|vacio }}<br><span class="muted">{{ f.contrato.correo or "" }}</span></td>
+    <td class="num">{{ f.previo|pct }}</td>
+    <td class="num">{{ f.reporte.porcentaje_ejecucion|pct if f.reporte else "—" }}</td>
+    <td>{{ estado("inactivo" if f.contrato.activo is false else f.estado) }}</td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="muted">No hay contratos con estos filtros.</td></tr>{% endfor %}
+  </tbody>
+</table>
+{% if paginas > 1 %}
+<div class="paginacion">
+  {% if pagina > 1 %}<a class="btn sec chico" href="?q={{ q|urlencode }}&linea={{ linea|urlencode }}&estado={{ estado }}&pagina={{ pagina - 1 }}">Anterior</a>{% endif %}
+  <span>Página {{ pagina }} de {{ paginas }}</span>
+  {% if pagina < paginas %}<a class="btn sec chico" href="?q={{ q|urlencode }}&linea={{ linea|urlencode }}&estado={{ estado }}&pagina={{ pagina + 1 }}">Siguiente</a>{% endif %}
+</div>
+{% endif %}
+</div>
+{% endblock %}

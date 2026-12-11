@@ -1,0 +1,70 @@
+{% extends "base.html" %}{% from "macros.html" import campo %}
+{% block titulo %}Reporte {{ c.numero_contrato }}{% endblock %}
+{% block contenido %}
+<p class="peq"><a href="/supervisor">← Mis contratos</a></p>
+<div class="cab">
+  <div>
+    <h1>Contrato {{ c.numero_contrato }}</h1>
+    <p class="sub mt0">Reporte de ejecución · <b>{{ periodo.etiqueta }}</b></p>
+  </div>
+  {% if reporte %}<span class="badge b-ok">Reportado el {{ (reporte.actualizado_en or reporte.creado_en)|fecha }}</span>{% endif %}
+</div>
+{% if not abierto %}<div class="alerta warn">{{ motivo }}</div>{% endif %}
+{% if errores %}<div class="alerta error">Revise los campos marcados para poder guardar el reporte.</div>{% endif %}
+
+<div class="grid g2">
+<div>
+<div class="card">
+  <h2>Información del contrato</h2>
+  <dl class="dl">
+    <dt>Contratista</dt><dd>{{ c.contratista|vacio }}</dd>
+    <dt>Identificación contratista</dt><dd>{{ c.identificacion_contratista|vacio }}</dd>
+    <dt>Línea de acción</dt><dd>{{ c.linea|vacio }}</dd>
+    <dt>Subcuenta</dt><dd>{{ c.subcuenta|vacio }}</dd>
+    <dt>Ejecución anterior</dt><dd><b>{{ previo|pct }}</b></dd>
+  </dl>
+</div>
+{% if historial %}
+<div class="card tabla">
+  <h2>Historial de reportes</h2>
+  <table><thead><tr><th>Periodo</th><th class="num">Ejecución</th><th>Observaciones</th></tr></thead><tbody>
+  {% for r in historial %}<tr><td>{{ r.anio }}-{{ '%02d'|format(r.mes) }}</td><td class="num">{{ r.porcentaje_ejecucion|pct }}</td><td class="peq">{{ r.observaciones|vacio }}</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endif %}
+</div>
+
+<form class="card" method="post" action="/supervisor/contrato/{{ c.id }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <h2>Ejecución del periodo</h2>
+  {{ campo("porcentaje", "Porcentaje de ejecución técnica acumulada (%)", valores, errores,
+           ((reporte.porcentaje_ejecucion * 100)|round(2) if reporte else ""), "number",
+           "Valor entre 0 y 100. Si es menor que el anterior, explique el motivo.", 'min="0" max="100" step="0.01" required') }}
+  <div class="campo {{ 'error' if errores.get('observaciones') }}">
+    <label for="observaciones">Observaciones</label>
+    <textarea id="observaciones" name="observaciones" maxlength="2000" placeholder="Avances, novedades, riesgos o retrasos del periodo">{{ valores.get('observaciones', reporte.observaciones if reporte and reporte.observaciones else '') }}</textarea>
+    {% if errores.get('observaciones') %}<div class="msg">{{ errores.observaciones }}</div>{% endif %}
+  </div>
+
+  <h2>Datos del supervisor</h2>
+  <p class="muted peq mt0">Confirme o actualice sus datos. Todos son obligatorios.</p>
+  {{ campo("supervisor", "Nombre completo", valores, errores, c.supervisor, "text", "", 'required maxlength="150" autocomplete="name"') }}
+  <div class="grid g2">
+    {{ campo("cedula", "Número de identificación", valores, errores, c.cedula, "text", "", 'required inputmode="numeric" maxlength="20"') }}
+    {{ campo("telefono", "Teléfono", valores, errores, c.telefono, "text", "", 'required inputmode="tel" maxlength="20"') }}
+  </div>
+  {{ campo("direccion", "Dirección de residencia", valores, errores, c.direccion, "text", "", 'required maxlength="200"') }}
+  <div class="grid g2">
+    {{ campo("departamento", "Departamento", valores, errores, c.departamento, "text", "", 'required maxlength="80"') }}
+    {{ campo("ciudad", "Ciudad", valores, errores, c.ciudad, "text", "", 'required maxlength="80"') }}
+  </div>
+  <div class="campo"><label>Correo</label><input type="email" value="{{ c.correo }}" disabled><div class="ayuda">Para cambiar el correo, contacte al administrador.</div></div>
+
+  <div class="campo {{ 'error' if errores.get('certifica') }}">
+    <label class="check"><input type="checkbox" name="certifica" value="1" {{ 'checked' if valores.get('certifica') }}> Certifico que la información reportada es veraz y corresponde a la ejecución del contrato.</label>
+    {% if errores.get('certifica') %}<div class="msg">{{ errores.certifica }}</div>{% endif %}
+  </div>
+  {% if abierto %}<button class="btn" type="submit">{{ "Actualizar reporte" if reporte else "Guardar reporte" }}</button>{% endif %}
+</form>
+</div>
+{% endblock %}

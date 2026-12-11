@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block titulo %}Seguimiento de contratos{% endblock %} · {{ entidad }}</title>
+<link rel="stylesheet" href="/static/app.css">
+<link rel="icon" href="/static/logo_art.png">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header class="topbar">
+  <a class="marca" href="/"><img src="/static/logo_art.png" alt="ART"><span>Seguimiento de contratos</span></a>
+  {% if usuario %}
+  <div class="usuario">
+    <span>{{ usuario.correo }}{% if usuario.rol == "admin" %} · Administrador{% endif %}</span>
+    <form method="post" action="/salir"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn claro chico" type="submit">Salir</button></form>
+  </div>
+  {% endif %}
+</header>
+{% if usuario and usuario.rol == "admin" %}
+<nav class="nav">
+  <a href="/admin" class="{{ 'activo' if seccion == 'dashboard' }}">Dashboard</a>
+  <a href="/admin/contratos" class="{{ 'activo' if seccion == 'contratos' }}">Contratos</a>
+  <a href="/admin/reportes" class="{{ 'activo' if seccion == 'reportes' }}">Reportes y descargas</a>
+  <a href="/admin/periodo" class="{{ 'activo' if seccion == 'periodo' }}">Periodo</a>
+  <a href="/admin/importar" class="{{ 'activo' if seccion == 'importar' }}">Importar</a>
+  <a href="/admin/auditoria" class="{{ 'activo' if seccion == 'auditoria' }}">Auditoría</a>
+</nav>
+{% endif %}
+<main>
+{% for m in mensajes %}<div class="alerta {{ m.tipo }}">{{ m.mensaje }}</div>{% endfor %}
+{% block contenido %}{% endblock %}
+</main>
+<footer>{{ entidad }} · Sistema de seguimiento de ejecución contractual</footer>
+</body>
+</html>

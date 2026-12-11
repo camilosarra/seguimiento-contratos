@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block titulo %}Importar contratos{% endblock %}
+{% block contenido %}
+<h1>Importar contratos desde Excel</h1>
+<p class="sub">Cargue la base de contratos (.xlsx). Cada contrato se identifica por número y contratista: si ya existe se actualiza, si no se crea.</p>
+{% if error %}<div class="alerta error">{{ error }}</div>{% endif %}
+{% if resultado %}
+<div class="card">
+  <h2>Resultado</h2>
+  <div class="grid g3"><div class="kpi ok"><div class="v">{{ resultado.creados }}</div><div class="l">Creados</div></div><div class="kpi"><div class="v">{{ resultado.actualizados }}</div><div class="l">Actualizados</div></div><div class="kpi"><div class="v">{{ resultado.sin_cambios }}</div><div class="l">Sin cambios</div></div></div>
+  {% if resultado.columnas_faltantes %}<div class="alerta warn" style="margin-top:14px">Columnas no encontradas en el archivo: {{ resultado.columnas_faltantes|join(", ") }}.</div>{% endif %}
+  {% if resultado.errores %}<div class="alerta error" style="margin-top:14px"><b>{{ resultado.errores|length }} observaciones:</b><ul>{% for e in resultado.errores[:50] %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+</div>
+{% endif %}
+<form class="card" method="post" action="/admin/importar" enctype="multipart/form-data" style="max-width:640px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="campo"><label for="archivo">Archivo Excel (.xlsx, máximo 10 MB)</label><input id="archivo" type="file" name="archivo" accept=".xlsx" required></div>
+  <div class="campo"><label class="check"><input type="checkbox" name="sobrescribir" value="1"> Sobrescribir datos existentes con los del archivo</label><div class="ayuda">Si no lo marca, solo se completan los campos vacíos y se conservan los datos que los supervisores actualizaron.</div></div>
+  <button class="btn" type="submit">Importar</button>
+</form>
+<div class="card peq">
+  <h3>Columnas reconocidas</h3>
+  <p class="muted mt0">Los encabezados pueden estar en mayúsculas o minúsculas, con o sin tildes: LÍNEA DE ACCIÓN, CONTRATISTA, IDENTIFICACIÓN CONTRATISTA, CONTRATO Y AÑO (obligatoria), SUBCUENTA, EJECUCIÓN TÉCNICA MES ANTERIOR, NOMBRE SUPERVISOR, IDENTIFICACIÓN SUPERVISOR, CORREO ELECTRÓNICO SUPERVISOR, TELÉFONO SUPERVISOR, DIRECCIÓN RESIDENCIA SUPERVISOR, DEPARTAMENTO SUPERVISOR, CIUDAD SUPERVISOR.</p>
+</div>
+{% endblock %}

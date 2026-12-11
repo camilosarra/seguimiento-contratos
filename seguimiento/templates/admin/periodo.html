@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block titulo %}Periodo de reporte{% endblock %}
+{% block contenido %}
+<h1>Periodo de reporte</h1>
+<p class="sub">Defina qué mes reportan los supervisores, si la recepción está abierta y hasta cuándo.</p>
+<form class="card" method="post" action="/admin/periodo" style="max-width:560px">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  <div class="campo"><label for="periodo">Periodo activo</label><input id="periodo" type="month" name="periodo" value="{{ periodo.clave }}" required><div class="ayuda">Los reportes nuevos quedan asociados a este mes.</div></div>
+  <div class="campo"><label for="limite">Fecha límite (opcional)</label><input id="limite" type="date" name="limite" value="{{ fecha_limite.isoformat() if fecha_limite else '' }}"><div class="ayuda">Después de esta fecha los supervisores no pueden guardar ni corregir reportes.</div></div>
+  <div class="campo"><label class="check"><input type="checkbox" name="abierta" value="1" {{ 'checked' if abierta }}> Recepción de reportes abierta</label></div>
+  <button class="btn" type="submit">Guardar</button>
+</form>
+<div class="alerta info" style="max-width:560px">Flujo sugerido: al inicio de cada mes, abra el periodo y fije la fecha límite; a mitad de plazo, envíe recordatorios desde el dashboard; al cierre, descargue el Excel del periodo.</div>
+{% endblock %}
