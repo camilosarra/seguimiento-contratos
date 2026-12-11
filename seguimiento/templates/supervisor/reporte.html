@@ -44,6 +44,17 @@
 
 <form class="card" method="post" action="/supervisor/contrato/{{ c.id }}">
   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% if faltantes %}
+  <h2>Datos faltantes del contrato</h2>
+  <div class="alerta warn">Este contrato tiene información incompleta. Complétela para poder guardar el reporte.</div>
+  {% for f in faltantes %}
+    {% if f == "objeto" %}
+    <div class="campo {{ 'error' if errores.get('objeto') }}"><label for="objeto">Objeto</label><textarea id="objeto" name="objeto" maxlength="4000" rows="4" required>{{ valores.get('objeto', '') }}</textarea>{% if errores.get('objeto') %}<div class="msg">{{ errores.objeto }}</div>{% endif %}</div>
+    {% else %}
+    {{ campo(f, etiquetas_contrato[f], valores, errores, "", "text", "", 'required maxlength="300"') }}
+    {% endif %}
+  {% endfor %}
+  {% endif %}
   <h2>Reporte de {{ periodo.etiqueta }}</h2>
   {% set estado_actual = valores.get('estado_contrato', reporte.estado_contrato if reporte and reporte.estado_contrato else (c.estado_contrato if c.estado_contrato in estados else '')) %}
   <div class="campo {{ 'error' if errores.get('estado_contrato') }}">

@@ -15,7 +15,7 @@
 <div class="grid g6">
   <div class="kpi"><div class="v">{{ res.total }}</div><div class="l">Contratos activos</div></div>
   <div class="kpi ok"><div class="v">{{ res.reportados }}</div><div class="l">Reportados</div></div>
-  <div class="kpi warn"><div class="v">{{ res.pendientes }}</div><div class="l">Pendientes</div></div>
+  <div class="kpi warn"><div class="v">{{ res.pendientes }}</div><div class="l">{{ "No reportaron a tiempo" if res.vencido else "Pendientes" }}</div></div>
   <div class="kpi bad"><div class="v">{{ res.sin_supervisor }}</div><div class="l">Sin supervisor asignado</div></div>
   <div class="kpi"><div class="v">{{ res.cumplimiento|pct }}</div><div class="l">Cumplimiento de reporte</div></div>
   <div class="kpi"><div class="v">{{ res.ejecucion_promedio|pct }}</div><div class="l">Ejecución promedio</div></div>
@@ -56,8 +56,8 @@
     </div>
   </div>
   <div class="card">
-    <div class="cab" style="margin-bottom:8px"><h2 class="mt0">Supervisores con pendientes</h2>
-    {% if res.supervisores_pendientes and res.periodo.clave == periodo_activo.clave %}
+    <div class="cab" style="margin-bottom:8px"><h2 class="mt0">{{ "Supervisores que no reportaron a tiempo" if res.vencido else "Supervisores con pendientes" }}</h2>
+    {% if res.supervisores_pendientes and res.periodo.clave == periodo_activo.clave and not res.vencido %}
     <form method="post" action="/admin/recordatorios" data-confirmar="¿Enviar recordatorio por correo a {{ res.supervisores_pendientes|length }} supervisores con reportes pendientes?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn chico" type="submit">Enviar recordatorios</button></form>
     {% endif %}</div>
     <div class="tabla"><table><thead><tr><th>Supervisor</th><th class="num">Pendientes</th></tr></thead><tbody>

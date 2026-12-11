@@ -216,6 +216,23 @@ def ejecucion_previa_detalle(db: Session, contrato: Contrato, periodo: Periodo) 
 
 
 CAMPOS_SUPERVISOR = ["supervisor", "cedula", "telefono"]
+# Datos del contrato que el supervisor debe completar si llegaron vacíos en la base.
+CAMPOS_CONTRATO_COMPLETAR = {
+    "contratista": "Contratista", "objeto": "Objeto", "subcuenta": "Subcuenta",
+    "linea": "Subdirección (si aplica)",
+}
+
+
+def campos_faltantes(contrato: Contrato) -> list[str]:
+    return [c for c in CAMPOS_CONTRATO_COMPLETAR if not limpiar_texto(getattr(contrato, c))]
+
+
+def plazo_vencido(periodo: Periodo) -> bool:
+    """True si ya no se puede reportar ese periodo (pasó el día 9 del mes siguiente)."""
+    actual = periodo_actual()
+    if (periodo.anio, periodo.mes) < (actual.anio, actual.mes):
+        return True
+    return (periodo.anio, periodo.mes) == (actual.anio, actual.mes) and not recepcion_abierta()
 
 
 def datos_supervisor_completos(contrato: Contrato) -> bool:
@@ -254,6 +271,7 @@ class Resumen:
     distribucion: list[dict] = field(default_factory=list)
     supervisores_pendientes: list[dict] = field(default_factory=list)
     alertas: list[FilaEstado] = field(default_factory=list)
+    vencido: bool = False
 
 
 def estado_periodo(db: Session, periodo: Periodo) -> list[FilaEstado]:
@@ -281,7 +299,7 @@ def estado_periodo(db: Session, periodo: Periodo) -> list[FilaEstado]:
 
 def resumen(db: Session, periodo: Periodo) -> Resumen:
     filas = estado_periodo(db, periodo)
-    res = Resumen(periodo=periodo, filas=filas, total=len(filas))
+    res = Resumen(periodo=periodo, filas=filas, total=len(filas), vencido=plazo_vencido(periodo))
     res.reportados = sum(f.estado == "reportado" for f in filas)
     res.pendientes = sum(f.estado == "pendiente" for f in filas)
     res.sin_supervisor = sum(f.estado == "sin_supervisor" for f in filas)
@@ -365,6 +383,10 @@ _AZUL = PatternFill("solid", fgColor="0B3B60")
 _ESTADOS = {"reportado": "Reportado", "pendiente": "Pendiente", "sin_supervisor": "Sin supervisor asignado"}
 
 
+def _etiqueta_estado(estado: str, vencido: bool) -> str:
+    return "No reportó a tiempo" if vencido and estado == "pendiente" else _ESTADOS[estado]
+
+
 def _hoja(ws, titulo: str, encabezados: list[str], filas: list[list], anchos: list[int] | None = None) -> None:
     ws.title = titulo[:31]
     ws.append(encabezados)
@@ -425,7 +447,7 @@ def excel_periodo(db: Session, periodo: Periodo) -> bytes:
         filas.append([
             c.numero_contrato, c.contratista, (r.estado_contrato if r and r.estado_contrato else c.estado_contrato),
             c.objeto, c.subcuenta, c.linea, actual, f.previo, c.supervisor, c.cedula, c.correo, c.telefono,
-            variacion, r.observaciones if r else None, _ESTADOS[f.estado],
+            variacion, r.observaciones if r else None, _etiqueta_estado(f.estado, res.vencido),
             (r.actualizado_en or r.creado_en) if r else None, r.reportado_por if r else None,
         ])
     _hoja(ws, f"Reporte {periodo.clave}", encabezados, filas,
@@ -493,7 +515,7 @@ def excel_pendientes(db: Session, periodo: Periodo) -> bytes:
     ws = wb.active
     filas = [
         [f.contrato.numero_contrato, f.contrato.contratista, f.contrato.estado_contrato, f.contrato.linea,
-         f.contrato.supervisor, f.contrato.correo, f.contrato.telefono, _ESTADOS[f.estado]]
+         f.contrato.supervisor, f.contrato.correo, f.contrato.telefono, _etiqueta_estado(f.estado, res.vencido)]
         for f in res.filas if f.estado != "reportado"
     ]
     _hoja(ws, f"Pendientes {periodo.clave}", ["No. contrato", "Contratista", "Estado del contrato", "Subdirección",

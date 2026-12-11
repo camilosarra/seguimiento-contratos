@@ -17,7 +17,7 @@ from ..security import (
     RequiereLogin, auditar, es_admin, es_supervisor, normalizar_correo, usuario_actual, validar_csrf,
 )
 from ..services import (
-    CAMPOS_SUPERVISOR, DIA_FIN_REPORTE, DIA_INICIO_REPORTE, ESTADOS_CONTRATO, MESES, contratos_de_supervisor,
+    CAMPOS_CONTRATO_COMPLETAR, CAMPOS_SUPERVISOR, DIA_FIN_REPORTE, campos_faltantes, DIA_INICIO_REPORTE, ESTADOS_CONTRATO, MESES, contratos_de_supervisor,
     ejecucion_previa_detalle, fecha_limite, limpiar_texto, periodo_actual, proxima_ventana, puede_reportar,
     reporte_de,
 )
@@ -102,7 +102,8 @@ def _contexto_formulario(db: Session, contrato: Contrato, p: Portal, errores: di
         "c": contrato, "periodo": periodo, "reporte": reporte_de(db, contrato.id, periodo),
         "previo": previo, "origen_previo": origen, "historial": contrato.reportes[:12],
         "estados": ESTADOS_CONTRATO, "errores": errores, "valores": valores, "portal": p,
-        "min_justificacion": MIN_JUSTIFICACION, "supervisores": _supervisores(db) if p.prueba else [],
+        "min_justificacion": MIN_JUSTIFICACION, "faltantes": campos_faltantes(contrato),
+        "etiquetas_contrato": CAMPOS_CONTRATO_COMPLETAR, "supervisores": _supervisores(db) if p.prueba else [],
         **_ventana(),
     }
 
@@ -124,6 +125,10 @@ def guardar(
     porcentaje: str = Form(""),
     observaciones: str = Form(""),
     certifica: str = Form(""),
+    contratista: str = Form(""),
+    objeto: str = Form(""),
+    subcuenta: str = Form(""),
+    linea: str = Form(""),
     p: Portal = Depends(portal),
     db: Session = Depends(get_db),
 ):
@@ -140,6 +145,13 @@ def guardar(
         "porcentaje": porcentaje, "observaciones": observaciones, "certifica": certifica,
     }
     errores: dict[str, str] = {}
+    # Los datos del contrato que llegaron vacíos son obligatorios para poder reportar.
+    faltantes = campos_faltantes(contrato)
+    completar = {"contratista": contratista, "objeto": objeto, "subcuenta": subcuenta, "linea": linea}
+    for campo in faltantes:
+        valores[campo] = completar[campo]
+        if not limpiar_texto(completar[campo]):
+            errores[campo] = f"Complete el campo {CAMPOS_CONTRATO_COMPLETAR[campo].lower()} para poder reportar."
     if estado_contrato not in ESTADOS_CONTRATO:
         errores["estado_contrato"] = "Seleccione el estado del contrato."
     etiquetas = {"supervisor": "nombre", "cedula": "cédula", "telefono": "número de contacto"}
@@ -187,6 +199,10 @@ def guardar(
     contrato.cedula = cedula_limpia
     contrato.telefono = telefono.strip()
     contrato.estado_contrato = estado_contrato
+    completados = []
+    for campo in faltantes:
+        setattr(contrato, campo, " ".join(completar[campo].split())[:4000])
+        completados.append(campo)
 
     reporte = reporte_de(db, contrato.id, periodo)
     nuevo = reporte is None
@@ -201,6 +217,7 @@ def guardar(
     accion = ("reporte_creado" if nuevo else "reporte_actualizado") + ("_prueba_admin" if p.prueba else "")
     auditar(db, request, p.correo_sesion, accion,
             f"contrato={contrato.numero_contrato} id={contrato.id} periodo={periodo.clave} "
-            f"ejecucion={fraccion:.4f} estado={estado_contrato}" + (f" como={p.correo}" if p.prueba else ""))
+            f"ejecucion={fraccion:.4f} estado={estado_contrato}"
+            + (f" completó={','.join(completados)}" if completados else "") + (f" como={p.correo}" if p.prueba else ""))
     flash(request, f"Reporte del contrato {contrato.numero_contrato} para {periodo.etiqueta} guardado correctamente.")
     return redirigir("/supervisor")

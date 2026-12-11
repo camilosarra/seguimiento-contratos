@@ -47,6 +47,7 @@ def app(tmp_path):
     db = database.SessionLocal()
     db.add_all([
         Contrato(numero_contrato="408-2018", contratista="Fundación Uno", linea="APOYO TRANSVERSAL",
+                 objeto="Obra de infraestructura", subcuenta="PDET",
                  supervisor="Ana Pérez", correo=SUPERVISOR, cedula="111", telefono="3001112233",
                  direccion="Calle 1", departamento="Cundinamarca", ciudad="Bogotá", ejecucion_mes_anterior=0.5),
         Contrato(numero_contrato="409-2018", contratista="Asociación Dos", linea="APOYO TRANSVERSAL",

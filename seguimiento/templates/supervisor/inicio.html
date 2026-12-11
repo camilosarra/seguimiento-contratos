@@ -9,6 +9,7 @@
 <div class="cab">
   <div>
     <h1>Mis contratos</h1>
+    {% if filas %}<p class="mt0"><b>{{ filas[0].contrato.supervisor or portal.correo }}</b> · {{ portal.correo }} · {{ filas|length }} contrato{{ 's' if filas|length != 1 }}</p>{% endif %}
     <p class="sub mt0">Reporte de ejecución técnica de <b>{{ periodo.etiqueta }}</b> · Plazo: {{ ventana_texto }}{% if abierto %} (vence el <b>{{ fecha_limite.strftime('%d/%m/%Y') }}</b>){% endif %}</p>
   </div>
 </div>

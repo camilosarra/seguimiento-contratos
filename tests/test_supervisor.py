@@ -133,3 +133,41 @@ def test_guardar_actualiza_estado_del_contrato(client):
     db = database.SessionLocal()
     assert db.get(Contrato, cid).estado_contrato == "Suspendido"
     db.close()
+
+
+def test_datos_faltantes_del_contrato_son_obligatorios(client):
+    ingresar(client, OTRO)
+    cid = contrato_id("409-2018")  # sin objeto, subcuenta ni subdirección... salvo la línea del fixture
+    h = client.get(f"/supervisor/contrato/{cid}").text
+    assert "Datos faltantes del contrato" in h and 'name="objeto"' in h and 'name="contratista"' not in h
+    r = _enviar(client, cid)
+    assert r.status_code == 400 and "Complete el campo objeto" in r.text
+    assert _reportes(cid) == []
+    r = _enviar(client, cid, objeto="Construcción de placa huella", subcuenta="PDET")
+    assert "guardado correctamente" in r.text
+    db = database.SessionLocal()
+    c = db.get(Contrato, cid)
+    assert c.objeto == "Construcción de placa huella" and c.subcuenta == "PDET"
+    db.close()
+
+
+def test_reporte_parcial_por_contrato(client):
+    db = database.SessionLocal()
+    db.add(Contrato(numero_contrato="600-2025", contratista="Tres", correo=SUPERVISOR, objeto="X",
+                    subcuenta="PDET", linea="L", supervisor="Ana", cedula="1", telefono="3000000000"))
+    db.commit()
+    db.close()
+    ingresar(client, SUPERVISOR)
+    _enviar(client, contrato_id("408-2018"), objeto="Obra", subcuenta="PDET")
+    h = client.get("/supervisor").text
+    assert "1</b> contrato pendiente" in h
+    FECHA["hoy"] = date(2026, 12, 10)
+    h = client.get("/supervisor").text
+    assert "Fuera de plazo" in h and "Reportado" in h
+
+
+def test_dashboard_marca_no_reportados_tras_el_cierre(client):
+    FECHA["hoy"] = date(2026, 12, 10)
+    ingresar(client, ADMIN)
+    h = client.get("/admin").text
+    assert "No reportaron a tiempo" in h and "Enviar recordatorios" not in h
