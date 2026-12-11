@@ -50,6 +50,7 @@ _COLUMNAS_NUEVAS = {
     },
     "reportes_mensuales": {
         "reportado_por": "VARCHAR",
+        "estado_contrato": "VARCHAR",
         "creado_en": "TIMESTAMP",
         "actualizado_en": "TIMESTAMP",
     },

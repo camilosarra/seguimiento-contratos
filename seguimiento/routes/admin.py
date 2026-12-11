@@ -1,8 +1,6 @@
 """Panel de administración: dashboard, contratos, periodos, reportes e importación."""
 from __future__ import annotations
 
-from datetime import date
-
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import Response
 from sqlalchemy import func, or_, select
@@ -13,9 +11,9 @@ from ..emailer import ErrorEnvio, correo_recordatorio, enviar
 from ..models import Auditoria, Contrato, ReporteMensual
 from ..security import auditar, correo_valido, normalizar_correo, requiere_admin, validar_csrf
 from ..services import (
-    FilaEstado, Periodo, excel_historial, excel_pendientes, excel_periodo, fecha_limite, guardar_config,
-    importar_excel, limpiar_texto, normalizar_contrato, parse_porcentaje, periodo_actual, recepcion_abierta, reporte_de,
-    resumen, tendencia,
+    DIA_FIN_REPORTE, DIA_INICIO_REPORTE, ESTADOS_CONTRATO, FilaEstado, Periodo, excel_historial, excel_pendientes,
+    excel_periodo, fecha_limite, hoy, importar_excel, limpiar_texto, normalizar_contrato, parse_porcentaje,
+    periodo_actual, proxima_ventana, puede_reportar, recepcion_abierta, reporte_de, resumen, tendencia,
 )
 from ..web import flash, redirigir, render
 
@@ -23,9 +21,9 @@ router = APIRouter(prefix="/admin", dependencies=[Depends(requiere_admin)])
 
 POR_PAGINA = 50
 MAX_ARCHIVO = 10 * 1024 * 1024
-CAMPOS_EDITABLES = ["numero_contrato", "linea", "contratista", "identificacion_contratista", "subcuenta",
-                    "estado_contrato", "objeto",
-                    "supervisor", "cedula", "correo", "telefono", "direccion", "departamento", "ciudad"]
+# Solo los campos de la base de contratos en Excel.
+CAMPOS_EDITABLES = ["numero_contrato", "contratista", "estado_contrato", "objeto", "subcuenta", "linea",
+                    "supervisor", "cedula", "correo", "telefono"]
 
 
 def _periodo_param(db: Session, periodo: str | None) -> Periodo:
@@ -42,7 +40,10 @@ def _lineas(db: Session) -> list[str]:
 
 
 def _estados_contrato(db: Session) -> list[str]:
-    return [e for e in db.scalars(select(Contrato.estado_contrato).distinct().order_by(Contrato.estado_contrato)) if e]
+    """Estados de la lista cerrada más cualquier valor antiguo que siga en la base."""
+    otros = [e for e in db.scalars(select(Contrato.estado_contrato).distinct().order_by(Contrato.estado_contrato))
+             if e and e not in ESTADOS_CONTRATO]
+    return ESTADOS_CONTRATO + otros
 
 
 # ---------- Dashboard ----------
@@ -95,6 +96,8 @@ def _datos_contrato(form: dict) -> tuple[dict, dict]:
         errores["numero_contrato"] = "El número de contrato es obligatorio."
     else:
         datos["numero_contrato"] = normalizar_contrato(datos["numero_contrato"])
+    if datos["estado_contrato"] and datos["estado_contrato"] not in ESTADOS_CONTRATO:
+        errores["estado_contrato"] = "Seleccione un estado de la lista."
     if datos["correo"]:
         datos["correo"] = normalizar_correo(datos["correo"])
         if not correo_valido(datos["correo"]):
@@ -182,7 +185,8 @@ def cambiar_estado(contrato_id: int, request: Request, usuario: dict = Depends(r
 
 @router.post("/contratos/{contrato_id}/reporte", dependencies=[Depends(validar_csrf)])
 def registrar_reporte(contrato_id: int, request: Request, porcentaje: str = Form(...), observaciones: str = Form(""),
-                      usuario: dict = Depends(requiere_admin), db: Session = Depends(get_db)):
+                      estado_contrato: str = Form(""), usuario: dict = Depends(requiere_admin),
+                      db: Session = Depends(get_db)):
     """Permite al administrador registrar o corregir el reporte del periodo activo."""
     contrato = db.get(Contrato, contrato_id)
     if not contrato:
@@ -201,6 +205,9 @@ def registrar_reporte(contrato_id: int, request: Request, porcentaje: str = Form
         reporte = ReporteMensual(contrato_id=contrato.id, anio=p.anio, mes=p.mes)
         db.add(reporte)
     reporte.porcentaje_ejecucion = valor / 100
+    if estado_contrato in ESTADOS_CONTRATO:
+        reporte.estado_contrato = estado_contrato
+        contrato.estado_contrato = estado_contrato
     reporte.observaciones = observaciones.strip() or None
     reporte.reportado_por = usuario["correo"] + " (administrador)"
     db.commit()
@@ -213,33 +220,13 @@ def registrar_reporte(contrato_id: int, request: Request, porcentaje: str = Form
 # ---------- Periodo y recordatorios ----------
 
 @router.get("/periodo")
-def periodo_form(request: Request, db: Session = Depends(get_db)):
+def periodo_info(request: Request, db: Session = Depends(get_db)):
+    abierto, _ = puede_reportar()
     return render(request, "admin/periodo.html", {
-        "periodo": periodo_actual(db), "abierta": recepcion_abierta(db), "fecha_limite": fecha_limite(db),
+        "periodo": periodo_actual(), "abierta": abierto, "fecha_limite": fecha_limite(),
+        "proxima": proxima_ventana(), "dia_inicio": DIA_INICIO_REPORTE, "dia_fin": DIA_FIN_REPORTE,
         "seccion": "periodo",
     })
-
-
-@router.post("/periodo", dependencies=[Depends(validar_csrf)])
-def periodo_guardar(request: Request, periodo: str = Form(...), abierta: str = Form(""), limite: str = Form(""),
-                    usuario: dict = Depends(requiere_admin), db: Session = Depends(get_db)):
-    try:
-        p = Periodo.desde_clave(periodo)
-    except (ValueError, AttributeError):
-        flash(request, "Periodo inválido.", "error")
-        return redirigir("/admin/periodo")
-    if limite:
-        try:
-            date.fromisoformat(limite)
-        except ValueError:
-            flash(request, "Fecha límite inválida.", "error")
-            return redirigir("/admin/periodo")
-    guardar_config(db, "periodo", p.clave)
-    guardar_config(db, "recepcion_abierta", "1" if abierta else "0")
-    guardar_config(db, "fecha_limite", limite)
-    auditar(db, request, usuario["correo"], "periodo_configurado", f"periodo={p.clave} abierta={bool(abierta)} limite={limite or '-'}")
-    flash(request, f"Periodo activo: {p.etiqueta}. Recepción {'abierta' if abierta else 'cerrada'}.")
-    return redirigir("/admin/periodo")
 
 
 @router.post("/recordatorios", dependencies=[Depends(validar_csrf)])
@@ -290,7 +277,7 @@ def exportar_pendientes(request: Request, periodo: str | None = None, usuario: d
 @router.get("/exportar/historial")
 def exportar_historial(request: Request, usuario: dict = Depends(requiere_admin), db: Session = Depends(get_db)):
     auditar(db, request, usuario["correo"], "exportacion", "historial completo")
-    return _xlsx(excel_historial(db), f"historial_reportes_{date.today().isoformat()}.xlsx")
+    return _xlsx(excel_historial(db), f"historial_reportes_{hoy().isoformat()}.xlsx")
 
 
 @router.get("/reportes")

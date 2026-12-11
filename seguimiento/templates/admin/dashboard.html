@@ -4,7 +4,7 @@
 <div class="cab">
   <div>
     <h1>Dashboard de seguimiento</h1>
-    <p class="sub mt0">Periodo {{ res.periodo.etiqueta }}{% if res.periodo.clave == periodo_activo.clave %} · Recepción {{ "abierta" if abierta else "cerrada" }}{% if fecha_limite %} hasta el {{ fecha_limite.strftime('%d/%m/%Y') }}{% endif %}{% else %} · consulta histórica{% endif %}</p>
+    <p class="sub mt0">Periodo {{ res.periodo.etiqueta }}{% if res.periodo.clave == periodo_activo.clave %} · {% if abierta %}Recepción abierta hasta el {{ fecha_limite.strftime('%d/%m/%Y') }}{% else %}Recepción cerrada (se reporta del 1 al 9 de cada mes){% endif %}{% else %} · consulta histórica{% endif %}</p>
   </div>
   <div class="acciones">
     <form method="get" action="/admin"><input type="month" name="periodo" value="{{ res.periodo.clave }}" data-autoenvio aria-label="Periodo"></form>
@@ -24,11 +24,21 @@
 
 <div class="grid g2">
   <div class="card">
-    <h2>Cumplimiento por línea de acción</h2>
+    <h2>Cumplimiento por subdirección</h2>
     {% for d in res.por_linea %}
     <div class="fila-barra"><div class="peq">{{ d.linea }}<br><span class="muted">{{ d.reportados }}/{{ d.total }} · ejec. prom. {{ d.promedio|pct }}</span></div>{{ barra(d.cumplimiento) }}<div class="num">{{ d.cumplimiento|pct }}</div></div>
     {% else %}<p class="muted">Sin contratos.</p>{% endfor %}
   </div>
+  <div class="card">
+    <h2>Contratos por estado</h2>
+    {% set max_est = (res.por_estado|map(attribute='total')|max) or 1 %}
+    {% for d in res.por_estado %}
+    <div class="fila-barra"><div class="peq">{{ d.estado }}<br><span class="muted">{{ d.reportados }}/{{ d.total }} reportados · ejec. prom. {{ d.promedio|pct }}</span></div>{{ barra(d.total / max_est) }}<div class="num">{{ d.total }}</div></div>
+    {% else %}<p class="muted">Sin contratos.</p>{% endfor %}
+  </div>
+</div>
+
+<div class="grid g2">
   <div class="card">
     <h2>Distribución de la ejecución reportada</h2>
     {% set maximo = (res.distribucion|map(attribute='cantidad')|max) or 1 %}

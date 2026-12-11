@@ -31,9 +31,10 @@ def test_exportar_excel_periodo(client):
     ws = wb.worksheets[0]
     filas = list(ws.iter_rows(values_only=True))
     assert len(filas) == 4  # encabezado + 3 contratos
-    reportado = next(f for f in filas if f[1] == "408-2018")
-    assert reportado[14] == "Reportado" and abs(reportado[16] - 0.655) < 1e-9
-    assert {"Resumen", "Por línea"} <= set(wb.sheetnames)
+    assert filas[0][0] == "No. CONTRATO" and filas[0][6] == "EJECUCION TÉCNICA REAL AL 30 NOVIEMBRE 2026"
+    reportado = next(f for f in filas if f[0] == "408-2018")
+    assert reportado[14] == "Reportado" and abs(reportado[6] - 0.655) < 1e-9 and reportado[2] == "En ejecución"
+    assert {"Resumen", "Por subdirección", "Por estado"} <= set(wb.sheetnames)
     for ruta in ("/admin/exportar/historial", "/admin/exportar/pendientes"):
         assert client.get(ruta).status_code == 200
 
@@ -47,9 +48,9 @@ def test_importar_excel(client):
                "CORREO ELECTRÓNICO SUPERVISOR", "TELÉFONO SUPERVISOR", "DIRECCIÓN RESIDENCIA SUPERVISOR",
                "DEPARTAMENTO SUPERVISOR", "CIUDAD SUPERVISOR", "ESTADO DEL CONTRATO", "OBJETO DEL CONTRATO"])
     ws.append(["APOYO", None, "Nuevo SAS", "900", "0777-2025", "PDET", 0.42, "Eva", "222", "EVA@X.GOV.CO",
-               "3000000000", "Cra 1", "Antioquia", "Medellín", "En ejecución", "Construcción de placa huella"])
+               "3000000000", "Cra 1", "Antioquia", "Medellín", "EN EJECUCIÓN", "Construcción de placa huella"])
     ws.append(["APOYO", None, "Sin supervisor", None, "500-2024", "PDET", 0.1, "Pedro", "333", "pedro@x.gov.co",
-               None, None, None, None, "Suspendido", None])
+               None, None, None, None, "INCUMPLIMIENTO", None])
     buf = io.BytesIO()
     wb.save(buf)
     h = client.get("/admin/importar").text
@@ -61,7 +62,7 @@ def test_importar_excel(client):
     assert nuevo.correo == "eva@x.gov.co" and abs(nuevo.ejecucion_mes_anterior - 0.42) < 1e-9
     assert nuevo.estado_contrato == "En ejecución" and nuevo.objeto == "Construcción de placa huella"
     asignado = db.query(Contrato).filter_by(numero_contrato="500-2024").one()
-    assert asignado.correo == "pedro@x.gov.co" and asignado.estado_contrato == "Suspendido"
+    assert asignado.correo == "pedro@x.gov.co" and asignado.estado_contrato == "En incumplimiento"
     db.close()
     lista = client.get("/admin/contratos", params={"estado_contrato": "En ejecución"}).text
     assert "777-2025" in lista and "500-2024" not in lista
@@ -94,11 +95,19 @@ def test_recordatorios(client):
     assert {c.para for c in nuevos} == {SUPERVISOR, "luis.gomez@entidad.gov.co"}
 
 
-def test_periodo_configurable(client):
+def test_periodo_automatico(client):
     ingresar(client, ADMIN)
     h = client.get("/admin/periodo").text
-    r = client.post("/admin/periodo", data={"csrf_token": csrf(h), "periodo": "2027-01", "abierta": "1", "limite": "2027-01-10"})
-    assert "Enero 2027" in r.text
+    assert "Noviembre 2026" in h and "Abierta" in h and "09/12/2026" in h
+
+
+def test_estado_fuera_de_lista_rechazado_en_admin(client):
+    ingresar(client, ADMIN)
+    cid = contrato_id("500-2024")
+    h = client.get(f"/admin/contratos/{cid}").text
+    r = client.post(f"/admin/contratos/{cid}", data={"csrf_token": csrf(h), "numero_contrato": "500-2024",
+                                                     "estado_contrato": "Inventado"})
+    assert r.status_code == 400
 
 
 def test_mapeo_columnas_base_noviembre():

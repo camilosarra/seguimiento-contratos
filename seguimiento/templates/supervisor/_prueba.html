@@ -1,0 +1,13 @@
+{% if portal.prueba %}
+<form class="alerta info" method="get" action="/supervisor" style="display:flex;gap:12px;align-items:end;flex-wrap:wrap">
+  <div style="flex:1;min-width:260px">
+    <b>Modo prueba del administrador.</b> Vea el portal tal como lo ve un supervisor. Puede guardar reportes aunque el plazo esté cerrado; quedan marcados como registrados por usted.
+    <label for="como" class="peq" style="display:block;margin-top:8px">Supervisor a simular</label>
+    <select id="como" name="como">
+      <option value="">Seleccione…</option>
+      {% for s in supervisores %}<option value="{{ s.correo }}" {{ 'selected' if s.correo == portal.correo }}>{{ s.nombre or s.correo }} · {{ s.correo }} ({{ s.contratos }})</option>{% endfor %}
+    </select>
+  </div>
+  <button class="btn chico" type="submit">Ver como este supervisor</button>
+</form>
+{% endif %}

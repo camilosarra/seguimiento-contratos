@@ -1,13 +1,13 @@
 {% extends "base.html" %}{% block titulo %}Periodo de reporte{% endblock %}
 {% block contenido %}
 <h1>Periodo de reporte</h1>
-<p class="sub">Defina qué mes reportan los supervisores, si la recepción está abierta y hasta cuándo.</p>
-<form class="card" method="post" action="/admin/periodo" style="max-width:560px">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-  <div class="campo"><label for="periodo">Periodo activo</label><input id="periodo" type="month" name="periodo" value="{{ periodo.clave }}" required><div class="ayuda">Los reportes nuevos quedan asociados a este mes.</div></div>
-  <div class="campo"><label for="limite">Fecha límite (opcional)</label><input id="limite" type="date" name="limite" value="{{ fecha_limite.isoformat() if fecha_limite else '' }}"><div class="ayuda">Después de esta fecha los supervisores no pueden guardar ni corregir reportes.</div></div>
-  <div class="campo"><label class="check"><input type="checkbox" name="abierta" value="1" {{ 'checked' if abierta }}> Recepción de reportes abierta</label></div>
-  <button class="btn" type="submit">Guardar</button>
-</form>
-<div class="alerta info" style="max-width:560px">Flujo sugerido: al inicio de cada mes, abra el periodo y fije la fecha límite; a mitad de plazo, envíe recordatorios desde el dashboard; al cierre, descargue el Excel del periodo.</div>
+<p class="sub">El periodo se maneja de forma automática, con la hora de Colombia: del día {{ dia_inicio }} al {{ dia_fin }} de cada mes, los supervisores reportan la ejecución técnica del mes anterior.</p>
+<div class="card" style="max-width:640px">
+  <dl class="dl">
+    <dt>Periodo que se reporta</dt><dd><b>{{ periodo.etiqueta }}</b></dd>
+    <dt>Recepción</dt><dd>{% if abierta %}<span class="badge b-ok">Abierta</span> hasta el {{ fecha_limite.strftime('%d/%m/%Y') }}{% else %}<span class="badge b-sin">Cerrada</span>{% endif %}</dd>
+    <dt>Próxima ventana</dt><dd>{{ proxima.strftime('%d/%m/%Y') }} al {{ '%02d'|format(dia_fin) }}/{{ proxima.strftime('%m/%Y') }}</dd>
+  </dl>
+</div>
+<div class="alerta info" style="max-width:640px">Después del día {{ dia_fin }}, el supervisor que no reportó ve el aviso de que no cumplió con el plazo y debe comunicarse con el administrador. Para registrar un reporte fuera de plazo, abra el contrato en <a href="/admin/contratos">Contratos</a> y use “Registrar reporte”. Queda en la auditoría.</div>
 {% endblock %}
