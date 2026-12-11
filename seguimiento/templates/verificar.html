@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block titulo %}Verificar código{% endblock %}
+{% block contenido %}
+<div class="login">
+  <div class="card">
+    <h1>Verifique su identidad</h1>
+    <p class="sub">Escriba el código de 6 dígitos enviado a <b>{{ correo }}</b>.</p>
+    {% if error %}<div class="alerta error">{{ error }}</div>{% endif %}
+    <form method="post" action="/verificar">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="campo">
+        <label for="codigo">Código de acceso</label>
+        <input id="codigo" class="codigo" type="text" name="codigo" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus autocomplete="one-time-code">
+      </div>
+      <button class="btn" type="submit">Ingresar</button>
+    </form>
+  </div>
+  <div class="acciones">
+    <form method="post" action="/reenviar"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn sec chico" type="submit">Reenviar código</button></form>
+    <a class="peq" href="/ingresar">Usar otro correo</a>
+  </div>
+</div>
+{% endblock %}

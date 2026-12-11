@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block titulo %}Ingresar{% endblock %}
+{% block contenido %}
+<div class="login">
+  <div class="card">
+    <div class="logo"><img src="/static/logo_art.png" alt="ART"></div>
+    <h1>Ingreso al sistema</h1>
+    <p class="sub">Escriba su correo institucional. Le enviaremos un código de acceso de un solo uso.</p>
+    {% if error %}<div class="alerta error">{{ error }}</div>{% endif %}
+    <form method="post" action="/ingresar">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <div class="campo">
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" type="email" name="correo" value="{{ correo or '' }}" required autofocus autocomplete="email" placeholder="nombre@entidad.gov.co">
+      </div>
+      <button class="btn" type="submit">Enviar código</button>
+    </form>
+  </div>
+  <p class="muted peq">¿Su correo no está registrado o cambió? Comuníquese con el administrador del sistema para actualizarlo.</p>
+</div>
+{% endblock %}

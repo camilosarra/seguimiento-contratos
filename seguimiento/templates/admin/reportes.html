@@ -1,0 +1,20 @@
+{% extends "base.html" %}{% block titulo %}Reportes y descargas{% endblock %}
+{% block contenido %}
+<h1>Reportes y descargas</h1>
+<p class="sub">Descargue la información en Excel con formato listo para análisis (filtros, porcentajes y hojas de resumen).</p>
+<div class="grid g3">
+  <div class="card"><h3>Reporte del periodo</h3><p class="peq muted">Todos los contratos activos con estado, ejecución anterior y actual, variación, observaciones y datos del supervisor. Con las mismas columnas de la base de contratos (se puede volver a importar), más observaciones y estado del reporte. Incluye hojas de resumen, por subdirección y por estado.</p>
+    <form method="get" action="/admin/exportar/periodo" class="acciones"><input type="month" name="periodo" value="{{ periodo.clave }}" required style="max-width:180px"><button class="btn" type="submit">Descargar</button></form></div>
+  <div class="card"><h3>Pendientes del periodo</h3><p class="peq muted">Contratos sin reporte o sin supervisor asignado, con datos de contacto para seguimiento.</p>
+    <form method="get" action="/admin/exportar/pendientes" class="acciones"><input type="month" name="periodo" value="{{ periodo.clave }}" required style="max-width:180px"><button class="btn" type="submit">Descargar</button></form></div>
+  <div class="card"><h3>Historial completo</h3><p class="peq muted">Todos los reportes de todos los periodos en una sola tabla, ideal para Power BI o tablas dinámicas.</p>
+    <a class="btn" href="/admin/exportar/historial">Descargar</a></div>
+</div>
+<div class="card tabla">
+  <h2>Periodos con reportes</h2>
+  <table><thead><tr><th>Periodo</th><th class="num">Reportes</th><th></th></tr></thead><tbody>
+  {% for x in periodos %}<tr><td>{{ x.p.etiqueta }}</td><td class="num">{{ x.n }}</td><td class="derecha"><a href="/admin?periodo={{ x.p.clave }}">Ver dashboard</a> · <a href="/admin/exportar/periodo?periodo={{ x.p.clave }}">Excel</a></td></tr>
+  {% else %}<tr><td colspan="3" class="muted">Aún no hay reportes.</td></tr>{% endfor %}
+  </tbody></table>
+</div>
+{% endblock %}

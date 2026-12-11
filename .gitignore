@@ -1,0 +1,19 @@
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+*.db
+*.sqlite3
+
+# Datos con información personal: nunca se versionan
+*.xlsx
+*.xls
+*.csv
+datos/
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/

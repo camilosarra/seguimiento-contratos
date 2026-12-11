@@ -1,0 +1,18 @@
+{% from "macros.html" import campo %}
+<div class="grid g2">
+  {{ campo("numero_contrato", "No. contrato", valores, errores, c.numero_contrato if c else "", "text", "Formato número-año, por ejemplo 408-2018", 'required') }}
+  {{ campo("contratista", "Contratista", valores, errores, c.contratista if c else "") }}
+  {% set est = valores.get('estado_contrato', c.estado_contrato if c and c.estado_contrato else '') %}
+  <div class="campo {{ 'error' if errores.get('estado_contrato') }}"><label for="estado_contrato">Estado del contrato</label><select id="estado_contrato" name="estado_contrato"><option value="">Sin estado</option>{% for e in estados_contrato %}<option {{ 'selected' if e == est }}>{{ e }}</option>{% endfor %}</select>{% if errores.get('estado_contrato') %}<div class="msg">{{ errores.estado_contrato }}</div>{% endif %}</div>
+  {{ campo("subcuenta", "Subcuenta", valores, errores, c.subcuenta if c else "") }}
+  <div class="campo"><label for="linea">Subdirección (si aplica)</label><input id="linea" name="linea" list="lineas" value="{{ valores.get('linea', c.linea if c and c.linea else '') }}"><datalist id="lineas">{% for l in lineas %}<option value="{{ l }}">{% endfor %}</datalist></div>
+  {{ campo("ejecucion_mes_anterior", "Ejecución técnica de la carga inicial (%)", valores, errores, ((c.ejecucion_mes_anterior * 100)|round(2)) if c and c.ejecucion_mes_anterior is not none else "", "text", "Referencia hasta el primer reporte en el sistema") }}
+</div>
+<div class="campo"><label for="objeto">Objeto</label><textarea id="objeto" name="objeto" maxlength="4000" rows="4">{{ valores.get('objeto', c.objeto if c and c.objeto else '') }}</textarea></div>
+<h2>Supervisor</h2>
+<div class="grid g2">
+  {{ campo("correo", "Correo electrónico (usuario de ingreso)", valores, errores, c.correo if c else "", "email", "Con este correo el supervisor recibe el código de acceso") }}
+  {{ campo("supervisor", "Nombre completo del supervisor", valores, errores, c.supervisor if c else "") }}
+  {{ campo("cedula", "Cédula de ciudadanía", valores, errores, c.cedula if c else "") }}
+  {{ campo("telefono", "Número de contacto", valores, errores, c.telefono if c else "") }}
+</div>

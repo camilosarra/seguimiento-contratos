@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block titulo %}Nuevo contrato{% endblock %}
+{% block contenido %}
+<p class="peq"><a href="/admin/contratos">← Contratos</a></p>
+<h1>Nuevo contrato</h1>
+<form class="card" method="post" action="/admin/contratos/nuevo">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+  {% include "admin/_campos_contrato.html" %}
+  <button class="btn" type="submit">Crear contrato</button>
+</form>
+{% endblock %}

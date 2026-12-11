@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% block titulo %}Auditoría{% endblock %}
+{% block contenido %}
+<h1>Auditoría</h1>
+<p class="sub">Registro de ingresos, reportes, cambios, importaciones y descargas ({{ total }} eventos).</p>
+<form class="card acciones" method="get"><input type="search" name="q" value="{{ q }}" placeholder="Buscar por usuario, acción o detalle" style="max-width:420px"><button class="btn" type="submit">Buscar</button></form>
+<div class="card tabla">
+<table><thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th><th>IP</th></tr></thead><tbody>
+{% for e in eventos %}<tr><td class="peq">{{ e.fecha|fecha }}</td><td class="peq">{{ e.usuario|vacio }}</td><td><span class="badge b-gris">{{ e.accion }}</span></td><td class="peq">{{ e.detalle|vacio }}</td><td class="peq muted">{{ e.ip|vacio }}</td></tr>
+{% else %}<tr><td colspan="5" class="muted">Sin eventos.</td></tr>{% endfor %}
+</tbody></table>
+{% if paginas > 1 %}<div class="paginacion">{% if pagina > 1 %}<a class="btn sec chico" href="?q={{ q|urlencode }}&pagina={{ pagina - 1 }}">Anterior</a>{% endif %}<span>Página {{ pagina }} de {{ paginas }}</span>{% if pagina < paginas %}<a class="btn sec chico" href="?q={{ q|urlencode }}&pagina={{ pagina + 1 }}">Siguiente</a>{% endif %}</div>{% endif %}
+</div>
+{% endblock %}

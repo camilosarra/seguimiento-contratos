@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block titulo %}Error {{ codigo }}{% endblock %}
+{% block contenido %}
+<div class="card login">
+  <h1>{% if codigo == 404 %}No encontrado{% elif codigo == 403 %}Acceso no permitido{% else %}No fue posible completar la solicitud{% endif %}</h1>
+  <p>{{ detalle }}</p>
+  <a class="btn" href="/">Volver al inicio</a>
+</div>
+{% endblock %}
