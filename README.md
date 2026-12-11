@@ -70,6 +70,21 @@ Pruebas: `pytest -q`
 3. **Correo**: los servicios gratuitos de Render bloquean los puertos SMTP (25, 465 y 587). En plan gratuito use `EMAIL_BACKEND=resend` con un dominio verificado. En un plan pago puede usar `EMAIL_BACKEND=smtp` con el servidor institucional (Office 365, Gmail, etc.).
 4. Al iniciar, la aplicación crea las tablas nuevas y agrega las columnas faltantes sin borrar los contratos ni los reportes existentes. También limpia los valores `nan` que dejó la carga anterior.
 
+## Base de datos en Neon (gratuita, sin vencimiento)
+
+La base gratuita de Render se borra a los 30 días. Para usar Neon:
+
+1. Cree un proyecto en Neon en la región AWS US West 2 (Oregon, cerca de Render).
+2. Copie los datos: `ORIGEN_URL=<URL externa de Render> DESTINO_URL=<URL de Neon> python -m scripts.copiar_base`.
+   El script crea las tablas, copia contratos, reportes, configuración y auditoría, y compara los conteos.
+3. En Render, cambie `DATABASE_URL` por la URL de Neon y vuelva a desplegar.
+
+## App despierta durante la ventana de reporte
+
+El workflow `.github/workflows/mantener-despierta.yml` visita `/salud` cada 13 minutos del día 1 al 9 de cada mes,
+de 6:00 a. m. a 10:00 p. m. (hora Colombia), para que el plan gratuito de Render no duerma la app. Solo funciona
+desde la rama principal. Para otra URL, defina la variable de repositorio `APP_URL`.
+
 ## Operación mensual sugerida
 
 1. Día 1: en **Periodo**, active el mes, abra la recepción y fije la fecha límite.
