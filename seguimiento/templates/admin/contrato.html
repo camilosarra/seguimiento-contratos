@@ -3,7 +3,7 @@
 {% block contenido %}
 <p class="peq"><a href="/admin/contratos">← Contratos</a></p>
 <div class="cab">
-  <div><h1>Contrato {{ c.numero_contrato }}</h1><p class="sub mt0">{{ c.contratista|vacio }}</p></div>
+  <div><h1>Contrato {{ c.numero_contrato }}</h1><p class="sub mt0">{{ c.contratista|vacio }}{% if c.estado_contrato %} · <span class="badge b-gris">{{ c.estado_contrato }}</span>{% endif %}</p></div>
   <div class="acciones">
     {% if c.activo is false %}<span class="badge b-gris">Inactivo</span>{% endif %}
     <form method="post" action="/admin/contratos/{{ c.id }}/estado" data-confirmar="{{ '¿Activar' if c.activo is false else '¿Desactivar' }} este contrato?"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button class="btn {{ 'sec' if c.activo is false else 'peligro' }} chico" type="submit">{{ "Activar" if c.activo is false else "Desactivar" }}</button></form>

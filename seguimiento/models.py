@@ -24,6 +24,8 @@ class Contrato(Base):
     contratista: Mapped[str | None] = mapped_column(String)
     identificacion_contratista: Mapped[str | None] = mapped_column(String)
     subcuenta: Mapped[str | None] = mapped_column(String)
+    estado_contrato: Mapped[str | None] = mapped_column(String, index=True)
+    objeto: Mapped[str | None] = mapped_column(Text)
 
     supervisor: Mapped[str | None] = mapped_column(String)
     cedula: Mapped[str | None] = mapped_column(String)

@@ -32,7 +32,7 @@ def test_exportar_excel_periodo(client):
     filas = list(ws.iter_rows(values_only=True))
     assert len(filas) == 4  # encabezado + 3 contratos
     reportado = next(f for f in filas if f[1] == "408-2018")
-    assert reportado[12] == "Reportado" and abs(reportado[14] - 0.655) < 1e-9
+    assert reportado[14] == "Reportado" and abs(reportado[16] - 0.655) < 1e-9
     assert {"Resumen", "Por línea"} <= set(wb.sheetnames)
     for ruta in ("/admin/exportar/historial", "/admin/exportar/pendientes"):
         assert client.get(ruta).status_code == 200
@@ -45,11 +45,11 @@ def test_importar_excel(client):
     ws.append(["LINEA DE ACCIÓN", "ID", "CONTRATISTA", "IDENTIFICACIÓN CONTRATISTA", "CONTRATO Y AÑO", "SUBCUENTA",
                "EJECUCIÓN TÉCNICA MES ANTERIOR", "NOMBRE SUPERVISOR", "IDENTIFICACIÓN SUPERVISOR",
                "CORREO ELECTRÓNICO SUPERVISOR", "TELÉFONO SUPERVISOR", "DIRECCIÓN RESIDENCIA SUPERVISOR",
-               "DEPARTAMENTO SUPERVISOR", "CIUDAD SUPERVISOR"])
+               "DEPARTAMENTO SUPERVISOR", "CIUDAD SUPERVISOR", "ESTADO DEL CONTRATO", "OBJETO DEL CONTRATO"])
     ws.append(["APOYO", None, "Nuevo SAS", "900", "0777-2025", "PDET", 0.42, "Eva", "222", "EVA@X.GOV.CO",
-               "3000000000", "Cra 1", "Antioquia", "Medellín"])
+               "3000000000", "Cra 1", "Antioquia", "Medellín", "En ejecución", "Construcción de placa huella"])
     ws.append(["APOYO", None, "Sin supervisor", None, "500-2024", "PDET", 0.1, "Pedro", "333", "pedro@x.gov.co",
-               None, None, None, None])
+               None, None, None, None, "Suspendido", None])
     buf = io.BytesIO()
     wb.save(buf)
     h = client.get("/admin/importar").text
@@ -59,9 +59,13 @@ def test_importar_excel(client):
     db = database.SessionLocal()
     nuevo = db.query(Contrato).filter_by(numero_contrato="777-2025").one()
     assert nuevo.correo == "eva@x.gov.co" and abs(nuevo.ejecucion_mes_anterior - 0.42) < 1e-9
+    assert nuevo.estado_contrato == "En ejecución" and nuevo.objeto == "Construcción de placa huella"
     asignado = db.query(Contrato).filter_by(numero_contrato="500-2024").one()
-    assert asignado.correo == "pedro@x.gov.co"
+    assert asignado.correo == "pedro@x.gov.co" and asignado.estado_contrato == "Suspendido"
     db.close()
+    lista = client.get("/admin/contratos", params={"estado_contrato": "En ejecución"}).text
+    assert "777-2025" in lista and "500-2024" not in lista
+    assert "777-2025" in client.get("/admin/contratos", params={"q": "placa huella"}).text
 
 
 def test_editar_contrato_y_auditoria(client):
@@ -69,10 +73,13 @@ def test_editar_contrato_y_auditoria(client):
     cid = contrato_id("500-2024")
     h = client.get(f"/admin/contratos/{cid}").text
     r = client.post(f"/admin/contratos/{cid}", data={"csrf_token": csrf(h), "numero_contrato": "500-2024",
-                                                     "contratista": "Sin supervisor", "correo": "Nuevo@Entidad.gov.co"})
+                                                     "contratista": "Sin supervisor", "correo": "Nuevo@Entidad.gov.co",
+                                                     "estado_contrato": "Terminado", "objeto": "Interventoría"})
     assert r.status_code == 200
     db = database.SessionLocal()
-    assert db.get(Contrato, cid).correo == "nuevo@entidad.gov.co"
+    editado = db.get(Contrato, cid)
+    assert editado.correo == "nuevo@entidad.gov.co"
+    assert editado.estado_contrato == "Terminado" and editado.objeto == "Interventoría"
     assert db.query(Auditoria).filter_by(accion="contrato_editado").count() == 1
     db.close()
 

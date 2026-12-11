@@ -24,6 +24,7 @@ router = APIRouter(prefix="/admin", dependencies=[Depends(requiere_admin)])
 POR_PAGINA = 50
 MAX_ARCHIVO = 10 * 1024 * 1024
 CAMPOS_EDITABLES = ["numero_contrato", "linea", "contratista", "identificacion_contratista", "subcuenta",
+                    "estado_contrato", "objeto",
                     "supervisor", "cedula", "correo", "telefono", "direccion", "departamento", "ciudad"]
 
 
@@ -38,6 +39,10 @@ def _periodo_param(db: Session, periodo: str | None) -> Periodo:
 
 def _lineas(db: Session) -> list[str]:
     return [l for l in db.scalars(select(Contrato.linea).distinct().order_by(Contrato.linea)) if l]
+
+
+def _estados_contrato(db: Session) -> list[str]:
+    return [e for e in db.scalars(select(Contrato.estado_contrato).distinct().order_by(Contrato.estado_contrato)) if e]
 
 
 # ---------- Dashboard ----------
@@ -55,8 +60,8 @@ def dashboard(request: Request, periodo: str | None = None, db: Session = Depend
 # ---------- Contratos ----------
 
 @router.get("/contratos")
-def contratos(request: Request, q: str = "", linea: str = "", estado: str = "", pagina: int = 1,
-              db: Session = Depends(get_db)):
+def contratos(request: Request, q: str = "", linea: str = "", estado: str = "", estado_contrato: str = "",
+              pagina: int = 1, db: Session = Depends(get_db)):
     p = periodo_actual(db)
     filas = resumen(db, p).filas
     if estado == "inactivo":
@@ -66,16 +71,19 @@ def contratos(request: Request, q: str = "", linea: str = "", estado: str = "", 
         filas = [f for f in filas if f.estado == estado]
     if linea:
         filas = [f for f in filas if (f.contrato.linea or "") == linea]
+    if estado_contrato:
+        filas = [f for f in filas if (f.contrato.estado_contrato or "") == estado_contrato]
     if q:
         t = q.strip().lower()
         filas = [f for f in filas if any(t in (getattr(f.contrato, c) or "").lower()
-                                         for c in ("numero_contrato", "contratista", "supervisor", "correo"))]
+                                         for c in ("numero_contrato", "contratista", "supervisor", "correo", "objeto"))]
     total = len(filas)
     paginas = max(1, -(-total // POR_PAGINA))
     pagina = min(max(1, pagina), paginas)
     return render(request, "admin/contratos.html", {
         "filas": filas[(pagina - 1) * POR_PAGINA: pagina * POR_PAGINA], "total": total, "pagina": pagina,
-        "paginas": paginas, "q": q, "linea": linea, "estado": estado, "lineas": _lineas(db), "periodo": p,
+        "paginas": paginas, "q": q, "linea": linea, "estado": estado,
+        "estado_contrato": estado_contrato, "lineas": _lineas(db), "estados_contrato": _estados_contrato(db), "periodo": p,
         "seccion": "contratos",
     })
 
@@ -104,7 +112,7 @@ def _datos_contrato(form: dict) -> tuple[dict, dict]:
 @router.get("/contratos/nuevo")
 def nuevo_form(request: Request, db: Session = Depends(get_db)):
     return render(request, "admin/contrato_form.html", {"c": None, "valores": {}, "errores": {},
-                                                        "lineas": _lineas(db), "seccion": "contratos"})
+                                                        "lineas": _lineas(db), "estados_contrato": _estados_contrato(db), "seccion": "contratos"})
 
 
 @router.post("/contratos/nuevo", dependencies=[Depends(validar_csrf)])
@@ -113,7 +121,7 @@ async def nuevo(request: Request, usuario: dict = Depends(requiere_admin), db: S
     datos, errores = _datos_contrato(form)
     if errores:
         return render(request, "admin/contrato_form.html", {"c": None, "valores": form, "errores": errores,
-                                                            "lineas": _lineas(db), "seccion": "contratos"}, 400)
+                                                            "lineas": _lineas(db), "estados_contrato": _estados_contrato(db), "seccion": "contratos"}, 400)
     contrato = Contrato(activo=True, **datos)
     db.add(contrato)
     db.commit()
@@ -130,7 +138,7 @@ def detalle(contrato_id: int, request: Request, db: Session = Depends(get_db)):
     p = periodo_actual(db)
     return render(request, "admin/contrato.html", {
         "c": contrato, "historial": contrato.reportes, "periodo": p, "reporte": reporte_de(db, contrato.id, p),
-        "valores": {}, "errores": {}, "lineas": _lineas(db), "seccion": "contratos",
+        "valores": {}, "errores": {}, "lineas": _lineas(db), "estados_contrato": _estados_contrato(db), "seccion": "contratos",
     })
 
 
@@ -145,7 +153,7 @@ async def editar(contrato_id: int, request: Request, usuario: dict = Depends(req
         p = periodo_actual(db)
         return render(request, "admin/contrato.html", {
             "c": contrato, "historial": contrato.reportes, "periodo": p, "reporte": reporte_de(db, contrato.id, p),
-            "valores": form, "errores": errores, "lineas": _lineas(db), "seccion": "contratos",
+            "valores": form, "errores": errores, "lineas": _lineas(db), "estados_contrato": _estados_contrato(db), "seccion": "contratos",
         }, 400)
     cambios = []
     for campo, valor in datos.items():

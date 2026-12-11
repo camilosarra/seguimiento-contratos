@@ -5,8 +5,10 @@
   {{ campo("contratista", "Contratista", valores, errores, c.contratista if c else "") }}
   {{ campo("identificacion_contratista", "Identificación contratista", valores, errores, c.identificacion_contratista if c else "") }}
   {{ campo("subcuenta", "Subcuenta", valores, errores, c.subcuenta if c else "") }}
+  <div class="campo"><label for="estado_contrato">Estado del contrato</label><input id="estado_contrato" name="estado_contrato" list="estados_contrato" placeholder="Por ejemplo: En ejecución" value="{{ valores.get('estado_contrato', c.estado_contrato if c and c.estado_contrato else '') }}"><datalist id="estados_contrato">{% for e in estados_contrato %}<option value="{{ e }}">{% endfor %}</datalist></div>
   {{ campo("ejecucion_mes_anterior", "Ejecución de línea base (%)", valores, errores, ((c.ejecucion_mes_anterior * 100)|round(2)) if c and c.ejecucion_mes_anterior is not none else "", "text", "Se usa como referencia hasta el primer reporte") }}
 </div>
+<div class="campo"><label for="objeto">Objeto del contrato</label><textarea id="objeto" name="objeto" maxlength="4000" rows="4">{{ valores.get('objeto', c.objeto if c and c.objeto else '') }}</textarea></div>
 <h2>Supervisor</h2>
 <div class="grid g2">
   {{ campo("correo", "Correo del supervisor (usuario de ingreso)", valores, errores, c.correo if c else "", "email", "Con este correo el supervisor recibe el código de acceso") }}

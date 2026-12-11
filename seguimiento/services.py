@@ -345,8 +345,8 @@ def excel_periodo(db: Session, periodo: Periodo) -> bytes:
     ws = wb.active
     encabezados = [
         "Línea de acción", "Número de contrato", "Contratista", "Identificación contratista", "Subcuenta",
-        "Supervisor", "Identificación supervisor", "Correo supervisor", "Teléfono", "Dirección", "Departamento",
-        "Ciudad", "Estado", "Ejecución anterior", f"Ejecución {res.periodo.etiqueta}", "Variación",
+        "Estado del contrato", "Objeto del contrato", "Supervisor", "Identificación supervisor", "Correo supervisor", "Teléfono", "Dirección", "Departamento",
+        "Ciudad", "Estado del reporte", "Ejecución anterior", f"Ejecución {res.periodo.etiqueta}", "Variación",
         "Observaciones", "Fecha de reporte", "Reportado por",
     ]
     filas = []
@@ -356,16 +356,16 @@ def excel_periodo(db: Session, periodo: Periodo) -> bytes:
         variacion = actual - f.previo if actual is not None and f.previo is not None else None
         filas.append([
             c.linea, c.numero_contrato, c.contratista, c.identificacion_contratista, c.subcuenta,
-            c.supervisor, c.cedula, c.correo, c.telefono, c.direccion, c.departamento, c.ciudad,
+            c.estado_contrato, c.objeto, c.supervisor, c.cedula, c.correo, c.telefono, c.direccion, c.departamento, c.ciudad,
             _ESTADOS[f.estado], f.previo, actual, variacion,
             r.observaciones if r else None,
             (r.actualizado_en or r.creado_en) if r else None,
             r.reportado_por if r else None,
         ])
     _hoja(ws, f"Reporte {periodo.clave}", encabezados, filas,
-          [28, 14, 40, 18, 12, 28, 16, 30, 14, 30, 16, 16, 20, 12, 12, 11, 50, 18, 28])
-    _pct_celdas(ws, [14, 15, 16])
-    for celda in ws["R"][1:]:
+          [28, 14, 40, 18, 12, 18, 60, 28, 16, 30, 14, 30, 16, 16, 20, 12, 12, 11, 50, 18, 28])
+    _pct_celdas(ws, [16, 17, 18])
+    for celda in ws["T"][1:]:
         celda.number_format = "dd/mm/yyyy hh:mm"
 
     resumen_ws = wb.create_sheet("Resumen")
@@ -400,15 +400,16 @@ def excel_historial(db: Session) -> bytes:
     )
     filas = [
         [f"{r.anio}-{r.mes:02d}", r.contrato.numero_contrato, r.contrato.contratista, r.contrato.linea,
-         r.contrato.supervisor, r.contrato.correo, r.porcentaje_ejecucion, r.observaciones,
+         r.contrato.estado_contrato, r.contrato.supervisor, r.contrato.correo, r.porcentaje_ejecucion, r.observaciones,
          r.actualizado_en or r.creado_en, r.reportado_por]
         for r in reportes
     ]
-    _hoja(ws, "Historial", ["Periodo", "Número de contrato", "Contratista", "Línea de acción", "Supervisor",
-                            "Correo supervisor", "Ejecución", "Observaciones", "Fecha de reporte", "Reportado por"],
-          filas, [10, 14, 40, 28, 28, 30, 11, 50, 18, 28])
-    _pct_celdas(ws, [7])
-    for celda in ws["I"][1:]:
+    _hoja(ws, "Historial", ["Periodo", "Número de contrato", "Contratista", "Línea de acción", "Estado del contrato",
+                            "Supervisor", "Correo supervisor", "Ejecución", "Observaciones", "Fecha de reporte",
+                            "Reportado por"],
+          filas, [10, 14, 40, 28, 18, 28, 30, 11, 50, 18, 28])
+    _pct_celdas(ws, [8])
+    for celda in ws["J"][1:]:
         celda.number_format = "dd/mm/yyyy hh:mm"
     return _a_bytes(wb)
 
@@ -418,13 +419,14 @@ def excel_pendientes(db: Session, periodo: Periodo) -> bytes:
     wb = Workbook()
     ws = wb.active
     filas = [
-        [f.contrato.numero_contrato, f.contrato.contratista, f.contrato.linea, f.contrato.supervisor,
-         f.contrato.correo, f.contrato.telefono, _ESTADOS[f.estado]]
+        [f.contrato.numero_contrato, f.contrato.contratista, f.contrato.linea, f.contrato.estado_contrato,
+         f.contrato.supervisor, f.contrato.correo, f.contrato.telefono, _ESTADOS[f.estado]]
         for f in res.filas if f.estado != "reportado"
     ]
-    _hoja(ws, f"Pendientes {periodo.clave}", ["Número de contrato", "Contratista", "Línea de acción", "Supervisor",
-                                              "Correo supervisor", "Teléfono", "Estado"],
-          filas, [14, 40, 28, 28, 30, 14, 22])
+    _hoja(ws, f"Pendientes {periodo.clave}", ["Número de contrato", "Contratista", "Línea de acción",
+                                              "Estado del contrato", "Supervisor", "Correo supervisor", "Teléfono",
+                                              "Estado del reporte"],
+          filas, [14, 40, 28, 18, 28, 30, 14, 22])
     return _a_bytes(wb)
 
 
@@ -436,6 +438,8 @@ _COLUMNAS_IMPORT = {
     "identificacion_contratista": ["IDENTIFICACION CONTRATISTA", "NIT CONTRATISTA"],
     "numero_contrato": ["CONTRATO Y ANO", "NUMERO DE CONTRATO", "NUMERO CONTRATO", "CONTRATO"],
     "subcuenta": ["SUBCUENTA"],
+    "estado_contrato": ["ESTADO DEL CONTRATO", "ESTADO CONTRATO", "ESTADO"],
+    "objeto": ["OBJETO DEL CONTRATO", "OBJETO CONTRATO", "OBJETO"],
     "ejecucion_mes_anterior": ["EJECUCION TECNICA MES ANTERIOR", "EJECUCION MES ANTERIOR", "EJECUCION"],
     "supervisor": ["NOMBRE SUPERVISOR", "SUPERVISOR"],
     "cedula": ["IDENTIFICACION SUPERVISOR", "CEDULA SUPERVISOR"],

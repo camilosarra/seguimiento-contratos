@@ -43,6 +43,8 @@ def get_db() -> Iterator[Session]:
 _COLUMNAS_NUEVAS = {
     "contratos": {
         "activo": "BOOLEAN DEFAULT TRUE",
+        "estado_contrato": "VARCHAR",
+        "objeto": "TEXT",
         "creado_en": "TIMESTAMP",
         "actualizado_en": "TIMESTAMP",
     },
@@ -56,6 +58,7 @@ _COLUMNAS_NUEVAS = {
 _TEXTOS_CONTRATO = [
     "linea", "contratista", "identificacion_contratista", "subcuenta", "supervisor",
     "cedula", "correo", "telefono", "direccion", "departamento", "ciudad",
+    "estado_contrato", "objeto",
 ]
 
 
