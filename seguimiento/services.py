@@ -38,6 +38,9 @@ def limpiar_texto(valor) -> str | None:
 
 def normalizar_contrato(numero) -> str:
     texto = limpiar_texto(numero) or ""
+    if any(ch.isalpha() for ch in texto):
+        # Identificadores como "ACUERDO SEPARADO-2026": se conservan legibles.
+        return " ".join(texto.split())
     texto = texto.replace(" ", "")
     if "-" not in texto:
         return texto
@@ -433,18 +436,21 @@ def excel_pendientes(db: Session, periodo: Periodo) -> bytes:
 # ---------- Importación desde Excel ----------
 
 _COLUMNAS_IMPORT = {
-    "linea": ["LINEA DE ACCION", "LINEA"],
+    # Las bases recientes no traen línea de acción: se agrupa por subdirección.
+    "linea": ["LINEA DE ACCION", "LINEA", "SUBDIRECCION"],
     "contratista": ["CONTRATISTA"],
     "identificacion_contratista": ["IDENTIFICACION CONTRATISTA", "NIT CONTRATISTA"],
-    "numero_contrato": ["CONTRATO Y ANO", "NUMERO DE CONTRATO", "NUMERO CONTRATO", "CONTRATO"],
+    "numero_contrato": ["CONTRATO Y ANO", "NUMERO DE CONTRATO", "NUMERO CONTRATO", "NO. CONTRATO", "NO CONTRATO",
+                        "CONTRATO"],
     "subcuenta": ["SUBCUENTA"],
     "estado_contrato": ["ESTADO DEL CONTRATO", "ESTADO CONTRATO", "ESTADO"],
     "objeto": ["OBJETO DEL CONTRATO", "OBJETO CONTRATO", "OBJETO"],
+    # Si hay varias columnas de ejecución, la primera (la más reciente) es la línea base.
     "ejecucion_mes_anterior": ["EJECUCION TECNICA MES ANTERIOR", "EJECUCION MES ANTERIOR", "EJECUCION"],
-    "supervisor": ["NOMBRE SUPERVISOR", "SUPERVISOR"],
-    "cedula": ["IDENTIFICACION SUPERVISOR", "CEDULA SUPERVISOR"],
+    "supervisor": ["NOMBRE SUPERVISOR", "NOMBRE COMPLETO DEL SUPERVISOR", "SUPERVISOR"],
+    "cedula": ["IDENTIFICACION SUPERVISOR", "CEDULA SUPERVISOR", "CEDULA DE CIUDADANIA", "CEDULA"],
     "correo": ["CORREO ELECTRONICO SUPERVISOR", "CORREO SUPERVISOR", "CORREO"],
-    "telefono": ["TELEFONO SUPERVISOR", "TELEFONO"],
+    "telefono": ["TELEFONO SUPERVISOR", "NUMERO CONTACTO SUPERVISOR", "TELEFONO", "NUMERO CONTACTO", "CELULAR"],
     "direccion": ["DIRECCION RESIDENCIA SUPERVISOR", "DIRECCION SUPERVISOR", "DIRECCION"],
     "departamento": ["DEPARTAMENTO SUPERVISOR", "DEPARTAMENTO"],
     "ciudad": ["CIUDAD SUPERVISOR", "CIUDAD", "MUNICIPIO"],

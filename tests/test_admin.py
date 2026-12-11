@@ -99,3 +99,17 @@ def test_periodo_configurable(client):
     h = client.get("/admin/periodo").text
     r = client.post("/admin/periodo", data={"csrf_token": csrf(h), "periodo": "2027-01", "abierta": "1", "limite": "2027-01-10"})
     assert "Enero 2027" in r.text
+
+
+def test_mapeo_columnas_base_noviembre():
+    from seguimiento.services import _mapear_columnas, normalizar_contrato
+    encabezados = ["No. CONTRATO", "CONTRATISTA", "ESTADO DEL CONTRATO ", "OBJETO", "SUBCUENTA",
+                   "SUBDIRECCIÓN\n (SI APLICA)", "EJECUCION TÉCNICA REAL AL 30 NOVIEMBRE 2026",
+                   "EJECUCION TÉCNICA REAL REPORTADA MES ANTERIOR", "NOMBRE COMPLETO DEL SUPERVISOR",
+                   "CÉDULA DE CIUDADANÍA", "CORREO ELECTRÓNICO", "NÚMERO CONTACTO SUPERVISOR"]
+    mapa = _mapear_columnas(encabezados)
+    assert mapa == {"numero_contrato": 0, "contratista": 1, "estado_contrato": 2, "objeto": 3, "subcuenta": 4,
+                    "linea": 5, "ejecucion_mes_anterior": 6, "supervisor": 8, "cedula": 9, "correo": 10,
+                    "telefono": 11}
+    assert normalizar_contrato("0408 - 2018") == "408-2018"
+    assert normalizar_contrato("ACUERDO  SEPARADO-2026") == "ACUERDO SEPARADO-2026"
