@@ -62,6 +62,9 @@ class Settings:
         # Render entrega URLs "postgres://"; SQLAlchemy exige "postgresql://".
         if url.startswith("postgres://"):
             url = "postgresql://" + url[len("postgres://"):]
+        # SQLAlchemy 2.1 cambió el driver por defecto de PostgreSQL: se fija psycopg2.
+        if url.startswith("postgresql://"):
+            url = "postgresql+psycopg2://" + url[len("postgresql://"):]
         secret = os.getenv("SECRET_KEY", "")
         generada = False
         if not secret:
