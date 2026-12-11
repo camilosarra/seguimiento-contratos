@@ -3,6 +3,8 @@ import re
 import sys
 from pathlib import Path
 
+from datetime import date
+
 import pytest
 
 os.environ.update(
@@ -15,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from seguimiento import database, emailer  # noqa: E402
+from seguimiento import database, emailer, services  # noqa: E402
 from seguimiento.main import crear_app  # noqa: E402
 from seguimiento.models import Contrato  # noqa: E402
 from seguimiento.security import limitador_login  # noqa: E402
@@ -23,6 +25,18 @@ from seguimiento.security import limitador_login  # noqa: E402
 SUPERVISOR = "ana.perez@entidad.gov.co"
 OTRO = "luis.gomez@entidad.gov.co"
 ADMIN = "admin@entidad.gov.co"
+
+
+# Fecha simulada (hora Colombia). Por defecto, dentro de la ventana de reporte:
+# el 5 de diciembre de 2026 se reporta noviembre de 2026.
+FECHA = {"hoy": date(2026, 12, 5)}
+
+
+@pytest.fixture(autouse=True)
+def fecha_fija(monkeypatch):
+    FECHA["hoy"] = date(2026, 12, 5)
+    monkeypatch.setattr(services, "hoy", lambda: FECHA["hoy"])
+    return FECHA
 
 
 @pytest.fixture
@@ -33,6 +47,7 @@ def app(tmp_path):
     db = database.SessionLocal()
     db.add_all([
         Contrato(numero_contrato="408-2018", contratista="Fundación Uno", linea="APOYO TRANSVERSAL",
+                 objeto="Obra de infraestructura", subcuenta="PDET",
                  supervisor="Ana Pérez", correo=SUPERVISOR, cedula="111", telefono="3001112233",
                  direccion="Calle 1", departamento="Cundinamarca", ciudad="Bogotá", ejecucion_mes_anterior=0.5),
         Contrato(numero_contrato="409-2018", contratista="Asociación Dos", linea="APOYO TRANSVERSAL",

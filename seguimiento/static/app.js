@@ -13,3 +13,19 @@ document.addEventListener("submit", function (e) {
 document.addEventListener("change", function (e) {
   if (e.target.matches("[data-autoenvio]")) { e.target.form.submit(); }
 });
+// Aviso inmediato si el porcentaje es menor que el del mes anterior.
+document.addEventListener("input", function (e) {
+  var el = e.target;
+  if (!el.matches("[data-previo]") || el.getAttribute("data-previo") === "") return;
+  var previo = parseFloat(el.getAttribute("data-previo"));
+  var valor = parseFloat(String(el.value).replace(",", "."));
+  var aviso = el.parentNode.querySelector(".aviso-retroceso");
+  if (!aviso) {
+    aviso = document.createElement("div");
+    aviso.className = "msg aviso-retroceso";
+    el.parentNode.appendChild(aviso);
+  }
+  aviso.textContent = (!isNaN(valor) && valor < previo - 1e-9)
+    ? "El valor es menor que el del mes anterior (" + previo.toFixed(1).replace(".", ",") + " %). Solo regístrelo si aplica y justifíquelo en observaciones."
+    : "";
+});

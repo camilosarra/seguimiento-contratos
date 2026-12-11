@@ -20,10 +20,14 @@ class Contrato(Base):
     # El número no es único: hay contratos con el mismo número y distinto contratista.
     numero_contrato: Mapped[str] = mapped_column(String, index=True)
 
+    # Subdirección (columna "SUBDIRECCIÓN (SI APLICA)" del Excel). Conserva el nombre
+    # "linea" en la base de datos para no migrar los datos existentes.
     linea: Mapped[str | None] = mapped_column(String)
     contratista: Mapped[str | None] = mapped_column(String)
     identificacion_contratista: Mapped[str | None] = mapped_column(String)
     subcuenta: Mapped[str | None] = mapped_column(String)
+    estado_contrato: Mapped[str | None] = mapped_column(String, index=True)
+    objeto: Mapped[str | None] = mapped_column(Text)
 
     supervisor: Mapped[str | None] = mapped_column(String)
     cedula: Mapped[str | None] = mapped_column(String)
@@ -53,6 +57,8 @@ class ReporteMensual(Base):
 
     # Fracción 0–1.
     porcentaje_ejecucion: Mapped[float] = mapped_column(Float)
+    # Estado del contrato que declaró el supervisor en este reporte.
+    estado_contrato: Mapped[str | None] = mapped_column(String)
     observaciones: Mapped[str | None] = mapped_column(Text)
 
     mes: Mapped[int] = mapped_column(Integer)
